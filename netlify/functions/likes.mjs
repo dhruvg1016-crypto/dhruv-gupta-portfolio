@@ -9,7 +9,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 function isAdmin(request) {
   const secret = process.env.SESSION_SECRET;
   const cookie = request.headers.get("cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)dg_admin_session=([0-9]+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match = cookie.match(/(?:^|;\s*)dg_admin_session=([0-9]+)\.([a-f0-9]{64})(?:;|$)/);
   if (!secret || !match) return false;
   const expires = Number(match[1]);
   const expected = createHmac("sha256", secret).update(String(expires)).digest("hex");
@@ -40,7 +40,7 @@ export default async (request) => {
     if (request.method !== "POST") return json(405, { error: "Method not allowed." });
     let body;
     try { body = await request.json(); } catch { return json(400, { error: "Invalid request." }); }
-    const name = String(body.name || "").trim().replace(/\\s+/g, " ");
+    const name = String(body.name || "").trim().replace(/\s+/g, " ");
     const visitorId = String(body.visitorId || "");
     if (name.length < 1 || name.length > 60) return json(400, { error: "Enter a name between 1 and 60 characters." });
     if (!/^[a-f0-9-]{20,100}$/i.test(visitorId)) return json(400, { error: "Invalid visitor token. Refresh the page and try again." });
