@@ -1,11 +1,12 @@
-import { createHash, createHmac, pbkdf2Sync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
 });
 const safeEqual = (a, b) => {
-  const x = Buffer.from(String(a)); const y = Buffer.from(String(b));
-  return x.length === y.length && timingSafeEqual(x, y);
+  const x = createHash("sha256").update(String(a)).digest();
+  const y = createHash("sha256").update(String(b)).digest();
+  return timingSafeEqual(x, y);
 };
 export default async (request) => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
@@ -13,19 +14,14 @@ export default async (request) => {
   const host = request.headers.get("host");
   if (!origin || !host || new URL(origin).host !== host) return json(403, { error: "Invalid request origin" });
   const username = process.env.ADMIN_USERNAME;
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
+  const password = process.env.ADMIN_PASSWORD;
   const secret = process.env.SESSION_SECRET;
-  if (!username || !passwordHash || !secret) return json(503, { error: "Admin login is not configured. Set the required Netlify environment variables." });
+  if (!username || !password || !secret) return json(503, { error: "Admin login is not configured. Set the required Netlify environment variables." });
   let body;
   try { body = await request.json(); } catch { return json(400, { error: "Invalid request" }); }
   const suppliedUser = String(body.username || "");
   const suppliedPass = String(body.password || "");
-  const parts = passwordHash.split(":");
-  if (parts.length !== 2 || !/^[a-f0-9]{32,}$/i.test(parts[0]) || !/^[a-f0-9]{64}$/i.test(parts[1])) {
-    return json(503, { error: "Admin password hash is not configured correctly." });
-  }
-  const calculated = pbkdf2Sync(suppliedPass, Buffer.from(parts[0], "hex"), 310000, 32, "sha256").toString("hex");
-  if (!safeEqual(suppliedUser, username) || !safeEqual(calculated, parts[1].toLowerCase())) {
+  if (!safeEqual(suppliedUser, username) || !safeEqual(suppliedPass, password)) {
     return json(401, { error: "Incorrect username or password" });
   }
   const expires = Math.floor(Date.now() / 1000) + 8 * 60 * 60;
