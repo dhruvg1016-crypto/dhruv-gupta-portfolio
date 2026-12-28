@@ -71,7 +71,7 @@ refreshCount();
     }
     return id;
   }
-  fetch("/.netlify/functions/views?visitorId=" + encodeURIComponent(getVisitorId()), { cache: "no-store" })
+  fetch("https://dhruv-gupta-portfolio-tr4t.netlify.app/.netlify/functions/views?visitorId=" + encodeURIComponent(getVisitorId()), { cache: "no-store" })
     .then(response => { if (!response.ok) throw new Error("Unavailable"); return response.json(); })
     .then(data => { const label = Number(data.count).toLocaleString() + " views"; if (countEl) countEl.textContent = label; if (topCountEl) topCountEl.textContent = label; })
     .catch(() => { if (countEl) countEl.textContent = "Views unavailable"; if (topCountEl) topCountEl.textContent = "Views unavailable"; });
