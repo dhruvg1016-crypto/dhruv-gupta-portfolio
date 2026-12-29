@@ -14,3 +14,11 @@ class_name = "LoginGuard"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LoginGuard"]
+
+[[durable_objects.bindings]]
+name = "PORTFOLIO_CONTENT"
+class_name = "PortfolioContent"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PortfolioContent"]
