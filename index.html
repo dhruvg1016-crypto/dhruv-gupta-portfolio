@@ -80,21 +80,42 @@ modal.addEventListener('click',e=>{if(e.target===modal)hide()});
 document.getElementById('floatingLikeBtn').addEventListener('click',()=>{quickModal.classList.add('open');quickModal.setAttribute('aria-hidden','false');quickMsg.textContent='';quickName.value=nameEl.value||'';setTimeout(()=>quickName.focus(),50)});
 function closeQuickLike(){quickModal.classList.remove('open');quickModal.setAttribute('aria-hidden','true')}
 document.getElementById('quickLikeCancel').addEventListener('click',closeQuickLike);quickModal.addEventListener('click',e=>{if(e.target===quickModal)closeQuickLike()});
-function visitorKey(){let id=localStorage.getItem('dgLikeVisitorId');if(!id){id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('dgLikeVisitorId',id)}return id}
-async function refreshCount(){try{const r=await fetch('/.netlify/functions/likes',{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();countEl.textContent=d.count+' '+(d.count===1?'like':'likes');const floating=document.getElementById('floatingLikeCount');if(floating)floating.textContent=d.count}catch{countEl.textContent='Likes are temporarily unavailable.'}}
-async function submitLike(e,source){e.preventDefault();const quick=source==='quick',input=quick?quickName:nameEl,status=quick?quickMsg:msg,submit=quick?quickBtn:btn,name=input.value.trim();if(!name){status.textContent='Please enter your name.';return}submit.disabled=true;status.textContent='Saving your like…';try{const r=await fetch('/.netlify/functions/likes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,visitorId:visitorKey()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save your like.');const message=d.alreadyLiked?'This browser has already liked the portfolio. Thank you!':'Thank you for your like!';status.textContent=message;if(quick)msg.textContent=message;else quickMsg.textContent=message;if(!d.alreadyLiked){nameEl.value='';quickName.value=''}await refreshCount();if(quick&&!d.alreadyLiked)setTimeout(closeQuickLike,900)}catch(err){status.textContent=err.message||'Unable to save your like.'}finally{submit.disabled=false}}
+function visitorKey(){return getPortfolioVisitorId()}
+const likesEndpoint=portfolioFunctionsBase()+'/likes';
+async function refreshCount(){try{const r=await fetch(likesEndpoint,{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();countEl.textContent=d.count+' '+(d.count===1?'like':'likes');const floating=document.getElementById('floatingLikeCount');if(floating)floating.textContent=d.count}catch{countEl.textContent='Likes are temporarily unavailable.'}}
+async function submitLike(e,source){e.preventDefault();const quick=source==='quick',input=quick?quickName:nameEl,status=quick?quickMsg:msg,submit=quick?quickBtn:btn,name=input.value.trim();if(!name){status.textContent='Please enter your name.';return}submit.disabled=true;status.textContent='Saving your like…';try{const r=await fetch(likesEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,visitorId:visitorKey()})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save your like.');const message=d.alreadyLiked?'This browser has already liked the portfolio. Thank you!':'Thank you for your like!';status.textContent=message;if(quick)msg.textContent=message;else quickMsg.textContent=message;if(!d.alreadyLiked){nameEl.value='';quickName.value=''}await refreshCount();if(quick&&!d.alreadyLiked)setTimeout(closeQuickLike,900)}catch(err){status.textContent=err.message||'Unable to save your like.'}finally{submit.disabled=false}}
 form.addEventListener('submit',e=>submitLike(e,'below'));quickForm.addEventListener('submit',e=>submitLike(e,'quick'));
 window.refreshAdminLikes=async function(){const box=document.getElementById('adminLikes');if(!box)return;try{const r=await fetch('/.netlify/functions/likes?admin=1',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error();const d=await r.json();document.getElementById('adminLikeCount').textContent='Total likes: '+d.count;document.getElementById('adminLikeNames').innerHTML=d.likes.map(x=>'<li>'+String(x.name).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</li>').join('')||'<li>No likes yet.</li>';box.hidden=false}catch{box.hidden=true}};
 refreshCount();
 })();
 </script><script>
-function updatePortfolioViews(data) {
-  const label = Number(data && data.value || 0).toLocaleString() + " views";
+function portfolioFunctionsBase() {
+  return location.hostname === "dhruvg1016-crypto.github.io"
+    ? "https://dhruv-gupta-portfolio-tr4t.netlify.app/.netlify/functions"
+    : "/.netlify/functions";
+}
+function getPortfolioVisitorId() {
+  let id = localStorage.getItem("dgLikeVisitorId") || localStorage.getItem("dgPortfolioVisitorId");
+  if (!id) id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem("dgLikeVisitorId", id);
+  localStorage.setItem("dgPortfolioVisitorId", id);
+  return id;
+}
+(async function loadPortfolioViews() {
   const top = document.getElementById("portfolioViewCountTop");
   const footer = document.getElementById("portfolioViewCount");
-  if (top) top.textContent = label;
-  if (footer) footer.textContent = label;
-}
+  try {
+    const url = portfolioFunctionsBase() + "/views?visitorId=" + encodeURIComponent(getPortfolioVisitorId());
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("Views unavailable");
+    const data = await response.json();
+    const label = Number(data.count || 0).toLocaleString() + " views";
+    if (top) top.textContent = label;
+    if (footer) footer.textContent = label;
+  } catch {
+    if (top) top.textContent = "Views unavailable";
+    if (footer) footer.textContent = "Views unavailable";
+  }
+})();
 </script>
-<script async src="https://counterapi.com/api/dhruv-gupta-portfolio/view/portfolio?callback=updatePortfolioViews"></script>
 </body></html>
