@@ -250,6 +250,9 @@ html body header.wrap{
 .desktop-experience-note .note-icon{flex:0 0 auto;color:var(--cyan);font-size:1rem}
 .desktop-experience-note p{margin:0;flex:1}
 .desktop-experience-note button{flex:0 0 auto;padding:3px 7px;border:0;background:transparent;color:#aab5d0;font-size:1.05rem;line-height:1;box-shadow:none}
+@keyframes desktopNotePopup{0%{opacity:0;transform:translateY(-22px) scale(.88)}65%{opacity:1;transform:translateY(4px) scale(1.025)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.desktop-experience-note{transform-origin:top center;animation:desktopNotePopup .65s cubic-bezier(.2,.8,.25,1) both}
+@media(prefers-reduced-motion:reduce){.desktop-experience-note{animation:none}}
 @media(max-width:750px){.desktop-experience-note{display:flex}}
 @media(min-width:751px){.desktop-experience-note{display:none!important}}
 </style>
