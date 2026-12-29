@@ -245,16 +245,17 @@ html body header.wrap{
 }
 </style>
 <style>
-/* Small mobile notice recommending the desktop layout */
-.desktop-experience-note{width:min(1100px,calc(100% - 36px));margin:0 auto 8px;padding:9px 12px;display:none;align-items:center;gap:9px;border:1px solid #57e3e14a;border-radius:12px;background:linear-gradient(110deg,#172b3ddd,#242044dd);color:#dce8ff;font-size:.78rem;line-height:1.45;box-shadow:0 8px 24px #0003}
-.desktop-experience-note .note-icon{flex:0 0 auto;color:var(--cyan);font-size:1rem}
-.desktop-experience-note p{margin:0;flex:1}
-.desktop-experience-note button{flex:0 0 auto;padding:3px 7px;border:0;background:transparent;color:#aab5d0;font-size:1.05rem;line-height:1;box-shadow:none}
-@keyframes desktopNotePopup{0%{opacity:0;transform:translateY(-22px) scale(.88)}65%{opacity:1;transform:translateY(4px) scale(1.025)}100%{opacity:1;transform:translateY(0) scale(1)}}
-.desktop-experience-note{transform-origin:top center;animation:desktopNotePopup .65s cubic-bezier(.2,.8,.25,1) both}
-@media(prefers-reduced-motion:reduce){.desktop-experience-note{animation:none}}
-@media(max-width:750px){.desktop-experience-note{display:flex}}
-@media(min-width:751px){.desktop-experience-note{display:none!important}}
+/* Animated welcome notice: appears on every fresh page visit until closed */
+.desktop-experience-note{position:fixed;inset:0;z-index:1000;width:100%;min-height:100vh;margin:0;padding:22px;display:flex;align-items:center;justify-content:center;gap:0;border:0;border-radius:0;background:#050916c9;color:#dce8ff;font-size:.95rem;line-height:1.6;box-shadow:none;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.desktop-experience-note:before{content:"";position:absolute;width:min(460px,calc(100% - 36px));height:180px;border-radius:24px;background:linear-gradient(110deg,#172b3d,#282047);border:1px solid #57e3e166;box-shadow:0 24px 80px #0009;pointer-events:none}
+.desktop-experience-note .note-icon{position:relative;z-index:1;align-self:center;margin-right:12px;color:var(--cyan);font-size:1.5rem}
+.desktop-experience-note p{position:relative;z-index:1;width:min(340px,calc(100% - 78px));margin:0;padding:26px 0}
+.desktop-experience-note button{position:absolute;z-index:2;top:calc(50% - 78px);left:calc(50% + min(190px, calc((100vw - 76px)/2)));padding:5px 10px;border:0;background:transparent;color:#dce8ff;font-size:1.7rem;line-height:1;box-shadow:none}
+.desktop-experience-note button:hover{color:var(--cyan);transform:scale(1.12)}
+@keyframes desktopNotePopup{0%{opacity:0;transform:scale(.72) translateY(24px)}65%{opacity:1;transform:scale(1.04) translateY(-3px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.desktop-experience-note:before{animation:desktopNotePopup .65s cubic-bezier(.2,.8,.25,1) both}
+.desktop-experience-note .note-icon,.desktop-experience-note p,.desktop-experience-note button{animation:desktopNotePopup .65s cubic-bezier(.2,.8,.25,1) both}
+@media(prefers-reduced-motion:reduce){.desktop-experience-note:before,.desktop-experience-note .note-icon,.desktop-experience-note p,.desktop-experience-note button{animation:none}}
 </style>
 </head><body>
 <button class="floating-like" id="floatingLikeBtn" type="button" aria-label="Go to like this portfolio"><span class="heart">♥</span><span>LIKE</span><span class="floating-like-count" id="floatingLikeCount">…</span></button><div class="quick-links" aria-label="Quick links"><a class="quick-link feedback" href="https://github.com/dhruvg1016-crypto/dhruv-gupta-portfolio/issues/new?title=Portfolio%20feedback" target="_blank" rel="noopener noreferrer" aria-label="Give feedback" title="Give feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></a><a class="quick-link contact-shortcut" href="#contact" aria-label="Contact" title="Contact"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></a></div><header class="wrap"><a href="#home"><b>Dhruv Gupta<span class="gradient">.</span></b></a><button id="navToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primaryNav">☰</button><nav id="primaryNav"><a href="#about">About</a><a href="#analytics-skills">Skills</a><a href="#journey">My Journey</a><a href="#projects">Projects</a><a href="sample-data.html">Sample Data</a> <a href="projects/sales-performance-dashboard.html">Analytics Playground</a><a href="#insights">Insights</a><a href="beyond-analytics.html">Beyond Analytics</a><a href="milestones.html">Milestones</a><a href="learning-notes.html">Notes</a><a href="current-activity.html">Now</a><a href="#toolkit">My Focus</a><a href="#analytics-skills">Analytics Skills</a><a href="#education">Education</a><a href="#profiles">Profiles</a><a href="#resume">Resume</a><a href="#contact">Contact</a></nav><a class="small" href="workshop.html" style="display:inline-flex;align-items:center;white-space:nowrap">Live Workshop ↗</a><button class="small" id="adminLoginBtn" type="button">Login as Admin</button></header>
@@ -379,6 +380,6 @@ refreshCount();
 </script>
 
 <script>
-(()=>{const note=document.getElementById('desktopExperienceNote'),close=document.getElementById('closeDesktopNote');if(!note||!close)return;try{if(sessionStorage.getItem('hideDesktopExperienceNote')==='1')note.remove();close.addEventListener('click',()=>{note.remove();try{sessionStorage.setItem('hideDesktopExperienceNote','1')}catch(_){}})}catch(_){close.addEventListener('click',()=>note.remove())}})();
+(()=>{const note=document.getElementById('desktopExperienceNote'),close=document.getElementById('closeDesktopNote');if(!note||!close)return;close.addEventListener('click',()=>note.remove());document.addEventListener('keydown',e=>{if(e.key==='Escape')note.remove()})})();
 </script>
 </body></html>
