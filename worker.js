@@ -24,7 +24,7 @@ function equal(a, b) {
 async function isAdmin(request, env) {
   const secret = env.SESSION_SECRET;
   const cookie = request.headers.get("cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)dg_admin_session=([0-9]+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match = cookie.match(/(?:^|;\s*)dg_admin_session=([0-9]+)\.([a-f0-9]{64})(?:;|$)/);
   if (!secret || !match) return false;
   const expires = Number(match[1]);
   const expected = await sign(expires, secret);
@@ -62,7 +62,7 @@ export class LoginGuard {
     if (url.pathname === "/likes" && request.method === "POST") {
       const body = await request.json();
       const visitorId = String(body.visitorId || "");
-      const name = String(body.name || "").trim().replace(/\\s+/g, " ");
+      const name = String(body.name || "").trim().replace(/\s+/g, " ");
       if (name.length < 1 || name.length > 60 || !/^[a-f0-9-]{20,100}$/i.test(visitorId)) return json(400, { error: "Invalid name or visitor token." });
       const key = "like:" + await sign(visitorId, "visitor-key");
       const existing = await this.ctx.storage.get(key);
