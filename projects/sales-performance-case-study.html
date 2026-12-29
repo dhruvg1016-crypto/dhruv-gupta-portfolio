@@ -29,7 +29,7 @@ section.content{padding:24px 0}.section-title{margin-bottom:18px}.section-title 
 <div class="eyebrow">PROJECT CASE STUDY · EXCEL · SALES ANALYSIS</div>
 <h1>Sales Performance<br><span style="color:var(--cyan)">Dashboard</span></h1>
 <p class="lead">A hands-on learning project exploring 1,000 sales transactions. I prepared the dataset, explored key business dimensions and built an interactive dashboard to make sales information easier to examine.</p>
-<div class="actions"><a class="btn" href="sales-performance-dashboard.html">Open Interactive Dashboard ↗</a><a class="btn secondary" href="../index.html#projects">Portfolio Home</a><a class="btn secondary" href="sales_data.csv" download>Download Dataset ↓</a></div>
+<div class="actions"><a class="btn" href="sales-performance-dashboard.html">Open Interactive Dashboard ↗</a><a class="btn secondary" href="../index.html#projects">Portfolio Home</a></div>
 <img class="preview" src="sales-dashboard-preview.svg" alt="Preview of the Sales Performance Dashboard with KPI cards and sales charts">
 <div class="metrics"><div class="metric"><b>1,000</b><span>Sales records in the supplied dataset</span></div><div class="metric"><b>2023</b><span>Reporting period covered</span></div><div class="metric"><b>6</b><span>Dashboard filter dimensions, plus date range</span></div></div>
 </section>
@@ -39,7 +39,7 @@ section.content{padding:24px 0}.section-title{margin-bottom:18px}.section-title 
 <div class="grid">
 <article class="card"><h3>Problem statement</h3><p>Sales information is more useful when it can be explored by business dimensions instead of being viewed only as a long list of transactions. This project brings summary metrics, charts and filtered records together in one report.</p></article>
 <article class="card"><h3>Project objectives</h3><ul><li>Prepare and review the supplied sales records.</li><li>Explore sales by region, category, representative and channel.</li><li>Present key metrics and trends in a dashboard.</li><li>Allow users to filter and inspect transaction details.</li></ul></article>
-<article class="card"><h3>Dataset</h3><p>The CSV contains 1,000 records with sale date, sales representative, region, sales amount, quantity, product category, customer type, discount, payment method and sales channel.</p></article>
+
 <article class="card"><h3>Tools and technologies</h3><p>Microsoft Excel was used for data cleaning and preprocessing. The interactive report uses HTML, CSS, JavaScript and Chart.js. ChatGPT assisted with parts of dashboard development.</p><div><span class="pill">Excel</span><span class="pill">HTML</span><span class="pill">CSS</span><span class="pill">JavaScript</span><span class="pill">Chart.js</span></div></article>
 </div>
 </section>
@@ -81,6 +81,11 @@ section.content{padding:24px 0}.section-title{margin-bottom:18px}.section-title 
 <article class="card"><h3>Make reports explorable</h3><p>Filters and transaction-level details let viewers move from a summary to the records behind it.</p></article>
 <article class="card"><h3>Document limitations honestly</h3><p>Not every metric can be calculated reliably from every dataset. Assumptions and data limitations should be visible.</p></article>
 </div>
+</section>
+
+<section class="content" id="sample-data">
+<div class="section-title"><div class="kicker">PRACTICE RESOURCE</div><h2>Sample Data Library</h2><p>Download the practice dataset separately from this project case study.</p></div>
+<article class="card"><h3>Sales Performance Practice Dataset</h3><p>1,000 sales records covering regions, product categories, sales representatives, customer types and sales channels. Use it to practise data cleaning, exploratory analysis and dashboard building.</p><a class="btn" href="sales_data.csv" download>Download Sample Dataset ↓</a></article>
 </section>
 
 <p class="note"><strong>Data limitation:</strong> Sales values are displayed as provided in the source file. The supplied Sales_Amount values do not consistently reconcile with Unit_Price × Quantity_Sold × (1 − Discount). For that reason, this project does not calculate profit or profit margin. SQL querying and data modelling were also outside this project's scope.</p>
