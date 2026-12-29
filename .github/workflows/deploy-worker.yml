@@ -20,4 +20,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: wrangler@4 deploy --config wrangler.toml
+          wranglerVersion: "4"
+          command: deploy --config wrangler.toml
