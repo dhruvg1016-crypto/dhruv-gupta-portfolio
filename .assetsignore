@@ -1,0 +1,10 @@
+node_modules/
+.git/
+.github/
+netlify/
+worker.js
+wrangler.toml
+package.json
+package-lock.json
+DEPLOY_TRIGGER.md
+.assetsignore
