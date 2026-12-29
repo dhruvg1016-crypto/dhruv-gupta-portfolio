@@ -1,0 +1,150 @@
+const SESSION_COOKIE = "dg_admin_session";
+const SESSION_SECONDS = 8 * 60 * 60;
+const json = (status, body, headers = {}) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+});
+const sameOrigin = request => {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  try { return !!origin && !!host && new URL(origin).host === host; } catch { return false; }
+};
+const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+const fromHex = value => new Uint8Array(value.match(/.{2}/g).map(x => parseInt(x, 16)));
+async function sign(value, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(value))));
+}
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function isAdmin(request, env) {
+  const secret = env.SESSION_SECRET;
+  const cookie = request.headers.get("cookie") || "";
+  const match = cookie.match(/(?:^|;\\s*)dg_admin_session=([0-9]+)\\.([a-f0-9]{64})(?:;|$)/);
+  if (!secret || !match) return false;
+  const expires = Number(match[1]);
+  const expected = await sign(expires, secret);
+  return expires > Math.floor(Date.now() / 1000) && equal(match[2], expected);
+}
+function guard(env) { return env.LOGIN_GUARD.get(env.LOGIN_GUARD.idFromName("portfolio-global")); }
+
+export class LoginGuard {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(request) {
+    const url = new URL(request.url);
+    const key = url.searchParams.get("key") || "";
+    if (url.pathname === "/check") {
+      const value = await this.ctx.storage.get("attempt:" + key) || { count: 0, resetAt: Date.now() + 900000 };
+      if (value.resetAt <= Date.now()) return json(200, { blocked: false });
+      return json(200, { blocked: value.count >= 5, retryAfter: Math.max(1, Math.ceil((value.resetAt - Date.now()) / 1000)) });
+    }
+    if (url.pathname === "/fail") {
+      let value = await this.ctx.storage.get("attempt:" + key) || { count: 0, resetAt: Date.now() + 900000 };
+      if (value.resetAt <= Date.now()) value = { count: 0, resetAt: Date.now() + 900000 };
+      value.count += 1;
+      await this.ctx.storage.put("attempt:" + key, value);
+      return json(200, value);
+    }
+    if (url.pathname === "/clear") {
+      await this.ctx.storage.delete("attempt:" + key);
+      return json(200, { cleared: true });
+    }
+    if (url.pathname === "/likes" && request.method === "GET") {
+      const wantsAdmin = url.searchParams.get("admin") === "1";
+      const entries = await this.ctx.storage.list({ prefix: "like:" });
+      const likes = [...entries.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+      return json(200, wantsAdmin ? { count: likes.length, likes } : { count: likes.length });
+    }
+    if (url.pathname === "/likes" && request.method === "POST") {
+      const body = await request.json();
+      const visitorId = String(body.visitorId || "");
+      const name = String(body.name || "").trim().replace(/\\s+/g, " ");
+      if (name.length < 1 || name.length > 60 || !/^[a-f0-9-]{20,100}$/i.test(visitorId)) return json(400, { error: "Invalid name or visitor token." });
+      const key = "like:" + await sign(visitorId, "visitor-key");
+      const existing = await this.ctx.storage.get(key);
+      if (existing) return json(200, { saved: true, alreadyLiked: true });
+      await this.ctx.storage.put(key, { name, createdAt: new Date().toISOString() });
+      return json(201, { saved: true, alreadyLiked: false });
+    }
+    return json(404, { error: "Not found" });
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/admin-session") {
+      if (request.method !== "GET") return json(405, { authenticated: false }, { allow: "GET" });
+      return json(200, { authenticated: await isAdmin(request, env) });
+    }
+    if (url.pathname === "/api/admin-login") {
+      if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
+      if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
+      if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json(503, { error: "Admin login is not configured. Add ADMIN_USERNAME, ADMIN_PASSWORD and SESSION_SECRET as Worker secrets." });
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const attemptKey = await sign(ip, env.SESSION_SECRET);
+      const stub = guard(env);
+      const check = await stub.fetch("https://guard/check?key=" + attemptKey).then(r => r.json());
+      if (check.blocked) return json(429, { error: "Too many unsuccessful attempts. Please try again in 15 minutes." }, { "retry-after": String(check.retryAfter) });
+      let body;
+      try { body = await request.json(); } catch { return json(400, { error: "Invalid request" }); }
+      const userOk = equal(String(body.username || ""), env.ADMIN_USERNAME);
+      const passOk = equal(String(body.password || ""), env.ADMIN_PASSWORD);
+      if (!userOk || !passOk) {
+        await stub.fetch("https://guard/fail?key=" + attemptKey, { method: "POST" });
+        return json(401, { error: "Incorrect username or password" });
+      }
+      await stub.fetch("https://guard/clear?key=" + attemptKey, { method: "POST" });
+      const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+      const signature = await sign(expires, env.SESSION_SECRET);
+      return json(200, { authenticated: true }, { "set-cookie": SESSION_COOKIE + "=" + expires + "." + signature + "; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=" + SESSION_SECONDS });
+    }
+    if (url.pathname === "/api/admin-logout") {
+      if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
+      if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
+      return json(200, { loggedOut: true }, { "set-cookie": SESSION_COOKIE + "=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" });
+    }
+    if (url.pathname === "/api/upload-sample-data") {
+      if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
+      if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
+      if (!await isAdmin(request, env)) return json(401, { error: "Please sign in as admin first." });
+      if (!env.GITHUB_TOKEN) return json(503, { error: "Upload storage is not configured. Add GITHUB_TOKEN as a Worker secret." });
+      let form;
+      try { form = await request.formData(); } catch { return json(400, { error: "Please select a valid file." }); }
+      const file = form.get("dataset");
+      if (!file || typeof file.arrayBuffer !== "function") return json(400, { error: "Choose a dataset file first." });
+      if (file.size < 1 || file.size > 8 * 1024 * 1024) return json(413, { error: "Files must be between 1 byte and 8 MB." });
+      const original = String(file.name || "dataset").normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[-.]+/, "");
+      const ext = original.split(".").pop().toLowerCase();
+      if (!["csv","xlsx","xls","json","txt","pdf"].includes(ext)) return json(400, { error: "Allowed formats: CSV, XLSX, XLS, JSON, TXT and PDF." });
+      const repository = env.GITHUB_REPOSITORY || "dhruvg1016-crypto/dhruv-gupta-portfolio";
+      const branch = env.GITHUB_BRANCH || "main";
+      const filename = Date.now() + "-" + original.slice(-100);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const response = await fetch("https://api.github.com/repos/" + repository + "/contents/sample-data/" + encodeURIComponent(filename), {
+        method: "PUT",
+        headers: { authorization: "Bearer " + env.GITHUB_TOKEN, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+        body: JSON.stringify({ message: "Upload sample dataset: " + filename, branch, content: btoa(binary) })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return json(response.status, { error: result.message || "Could not save the dataset to the repository." });
+      return json(200, { uploaded: true, name: filename, url: "https://github.com/" + repository + "/raw/refs/heads/" + branch + "/sample-data/" + encodeURIComponent(filename) });
+    }
+    if (url.pathname === "/api/likes") {
+      const origin = request.headers.get("origin") || "";
+      if (origin && origin !== url.origin) return json(403, { error: "Origin not allowed." });
+      const wantsAdmin = url.searchParams.get("admin") === "1";
+      if (wantsAdmin && !await isAdmin(request, env)) return json(401, { error: "Admin authentication required." });
+      if (request.method === "GET") return guard(env).fetch("https://guard/likes" + (wantsAdmin ? "?admin=1" : ""));
+      if (request.method === "POST") return guard(env).fetch("https://guard/likes", { method: "POST", headers: { "content-type": "application/json" }, body: await request.text() });
+      return json(405, { error: "Method not allowed" });
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
