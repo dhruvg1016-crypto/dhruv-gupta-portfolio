@@ -76,6 +76,20 @@ document.getElementById('adminLogoutBtn').addEventListener('click',async()=>{awa
 modal.addEventListener('click',e=>{if(e.target===modal)hide()});
 })();
 </script><script>
+function portfolioFunctionsBase() {
+  return location.hostname === "dhruvg1016-crypto.github.io"
+    ? "https://dhruv-gupta-portfolio-tr4t.netlify.app/.netlify/functions"
+    : "/.netlify/functions";
+}
+function getPortfolioVisitorId() {
+  let id = localStorage.getItem("dgLikeVisitorId") || localStorage.getItem("dgPortfolioVisitorId");
+  if (!id) id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem("dgLikeVisitorId", id);
+  localStorage.setItem("dgPortfolioVisitorId", id);
+  return id;
+}
+</script>
+<script>
 (()=>{const countEl=document.getElementById('likeCount'),form=document.getElementById('likeForm'),nameEl=document.getElementById('likeName'),msg=document.getElementById('likeMessage'),btn=document.getElementById('likeSubmit'),quickModal=document.getElementById('quickLikeModal'),quickForm=document.getElementById('quickLikeForm'),quickName=document.getElementById('quickLikeName'),quickMsg=document.getElementById('quickLikeMessage'),quickBtn=document.getElementById('quickLikeSubmit');
 document.getElementById('floatingLikeBtn').addEventListener('click',()=>{quickModal.classList.add('open');quickModal.setAttribute('aria-hidden','false');quickMsg.textContent='';quickName.value=nameEl.value||'';setTimeout(()=>quickName.focus(),50)});
 function closeQuickLike(){quickModal.classList.remove('open');quickModal.setAttribute('aria-hidden','true')}
@@ -89,18 +103,6 @@ window.refreshAdminLikes=async function(){const box=document.getElementById('adm
 refreshCount();
 })();
 </script><script>
-function portfolioFunctionsBase() {
-  return location.hostname === "dhruvg1016-crypto.github.io"
-    ? "https://dhruv-gupta-portfolio-tr4t.netlify.app/.netlify/functions"
-    : "/.netlify/functions";
-}
-function getPortfolioVisitorId() {
-  let id = localStorage.getItem("dgLikeVisitorId") || localStorage.getItem("dgPortfolioVisitorId");
-  if (!id) id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
-  localStorage.setItem("dgLikeVisitorId", id);
-  localStorage.setItem("dgPortfolioVisitorId", id);
-  return id;
-}
 (async function loadPortfolioViews() {
   const top = document.getElementById("portfolioViewCountTop");
   const footer = document.getElementById("portfolioViewCount");
