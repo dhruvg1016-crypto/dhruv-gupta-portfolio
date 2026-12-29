@@ -106,17 +106,33 @@ refreshCount();
 (async function loadPortfolioViews() {
   const top = document.getElementById("portfolioViewCountTop");
   const footer = document.getElementById("portfolioViewCount");
+  const projectUrl = "https://ltostoepuwzuywlvaevi.supabase.co/rest/v1/rpc/record_portfolio_view";
+  const publishableKey = "sb_publishable_QK6xqG3fqz7TUtHNpkykTg_YXs2KRd_";
   try {
-    const url = portfolioFunctionsBase() + "/views?visitorId=" + encodeURIComponent(getPortfolioVisitorId());
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) throw new Error("Views unavailable");
+    const visitorId = getPortfolioVisitorId();
+    const bytes = new TextEncoder().encode(visitorId);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const visitorHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    const response = await fetch(projectUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": publishableKey,
+        "Authorization": "Bearer " + publishableKey
+      },
+      body: JSON.stringify({ p_visitor_hash: visitorHash }),
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("View count request failed");
     const data = await response.json();
-    const label = Number(data.count || 0).toLocaleString() + " views";
+    const count = Array.isArray(data) ? data[0] : data;
+    const label = Number(count || 0).toLocaleString() + " views";
     if (top) top.textContent = label;
     if (footer) footer.textContent = label;
-  } catch {
+  } catch (error) {
     if (top) top.textContent = "Views unavailable";
     if (footer) footer.textContent = "Views unavailable";
+    console.error("Portfolio view counter:", error);
   }
 })();
 </script>
