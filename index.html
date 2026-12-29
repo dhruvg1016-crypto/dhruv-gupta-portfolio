@@ -129,6 +129,51 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offse
 @media(max-width:750px){header{display:flex;align-items:center;gap:8px;padding:10px 0 11px}header>a:first-child{font-size:1rem}#navToggle{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #ffffff24;border-radius:12px;background:#ffffff0a;color:var(--ink);font-size:1.15rem;flex:0 0 auto}header nav{display:none;order:10;flex:0 0 100%;max-height:min(62vh,430px);overflow-y:auto;overflow-x:hidden;flex-direction:column;align-items:stretch;gap:2px;padding:8px;margin-top:3px;border:1px solid #ffffff1c;border-radius:15px;background:#111a30;box-shadow:0 16px 40px #0005}header nav.open{display:flex}header nav a{width:100%;min-height:39px;padding:8px 11px;border-radius:8px;font-size:.84rem}header nav a:hover{background:#ffffff09}header nav a:after{display:none}header>a[href="workspace.html"]{display:none!important}#adminLoginBtn{min-height:38px;padding:7px 9px;font-size:.69rem}.floating-like{top:auto;right:14px;bottom:122px;padding:9px 12px}.quick-links{right:14px;bottom:16px;gap:7px}.quick-link{width:40px;height:40px;border-radius:13px}}
 @media(max-width:380px){header>a:first-child{font-size:.91rem}#adminLoginBtn{font-size:.64rem;padding:6px 7px}#navToggle{width:37px;height:37px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Header controls: keep the original Like and Admin button appearance; only Feedback and Contact stay as compact icons. */
+header{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
+header>a:first-child{background:transparent!important;box-shadow:none!important}
+#adminLoginBtn{display:inline-block;min-height:0;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(110deg,var(--cyan),#7bbcff);color:#081323;font-size:16px;font-weight:800;box-shadow:none}
+#adminLoginBtn:before{content:none!important;display:none!important}
+.floating-like{top:88px;bottom:auto;right:18px;padding:15px 22px;gap:12px;border:2px solid #ffffff70;border-radius:999px;background:linear-gradient(110deg,#ff79b8,#ff4f91);color:#190817;box-shadow:0 12px 35px #ff4f9160;font-size:1.08rem;font-weight:900;transform:none}
+.floating-like .heart{font-size:1.55rem}
+.floating-like-count{font-size:.82rem;padding:4px 9px}
+@media(max-width:750px){#adminLoginBtn{padding:8px 10px;font-size:.72rem}}
+@media(max-width:520px){.floating-like{top:78px;bottom:auto;right:12px;padding:12px 16px;font-size:.98rem;transform:none}.floating-like .heart{font-size:1.35rem}}
+
+/* Final correction: transparent header, original Admin and Like controls. */
+header.wrap,body>header,header.wrap::before,header.wrap::after{
+  background:transparent!important;background-color:transparent!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+header.wrap>a:first-child,header.wrap>nav,header.wrap>nav a{
+  background:transparent!important;background-color:transparent!important;box-shadow:none!important;
+}
+header.wrap>a:first-child{padding:0!important;border:0!important}
+#adminLoginBtn{
+  display:inline-block!important;background:linear-gradient(110deg,var(--cyan),#7bbcff)!important;
+  color:#081323!important;border:0!important;border-radius:12px!important;
+  padding:11px 16px!important;font-size:16px!important;font-weight:800!important;
+  box-shadow:none!important;min-height:0!important;
+}
+#adminLoginBtn:before{display:none!important;content:none!important}
+.floating-like{
+  position:fixed!important;top:20%!important;bottom:auto!important;right:18px!important;
+  display:flex!important;align-items:center!important;gap:12px!important;
+  padding:15px 22px!important;border:2px solid #ffffff70!important;border-radius:999px!important;
+  background:linear-gradient(110deg,#ff79b8,#ff4f91)!important;color:#190817!important;
+  box-shadow:0 12px 35px #ff4f9160!important;font-size:1.08rem!important;font-weight:900!important;
+  transform:translateY(-50%)!important;
+}
+.floating-like .heart{font-size:1.55rem!important}
+.floating-like-count{font-size:.82rem!important;padding:4px 9px!important}
+@media(max-width:750px){
+  #adminLoginBtn{padding:8px 10px!important;font-size:.72rem!important}
+}
+@media(max-width:520px){
+  .floating-like{top:20%!important;right:10px!important;bottom:auto!important;padding:9px 11px!important;font-size:.78rem!important;transform:translateY(-50%)!important}
+  .floating-like .heart{font-size:1.25rem!important}
+}
 </style></head><body>
 <button class="floating-like" id="floatingLikeBtn" type="button" aria-label="Go to like this portfolio"><span class="heart">♥</span><span>LIKE</span><span class="floating-like-count" id="floatingLikeCount">…</span></button><div class="quick-links" aria-label="Quick links"><a class="quick-link feedback" href="https://github.com/dhruvg1016-crypto/dhruv-gupta-portfolio/issues/new?title=Portfolio%20feedback" target="_blank" rel="noopener noreferrer" aria-label="Give feedback" title="Give feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></a><a class="quick-link contact-shortcut" href="#contact" aria-label="Contact" title="Contact"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></a></div><header class="wrap"><a href="#home"><b>Dhruv Gupta<span class="gradient">.</span></b></a><button id="navToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primaryNav">☰</button><nav id="primaryNav"><a href="#about">About</a><a href="#skills">Skills</a><a href="#journey">My Journey</a><a href="#projects">Projects</a><a href="sample-data.html">Sample Data</a> <a href="projects/sales-performance-dashboard.html">Analytics Playground</a><a href="#insights">Insights</a><a href="beyond-analytics.html">Beyond Analytics</a><a href="milestones.html">Milestones</a><a href="learning-notes.html">Notes</a><a href="current-activity.html">Now</a><a href="#learning-skills">Learning</a><a href="#toolkit">My Focus</a><a href="#analytics-skills">Analytics Skills</a><a href="#education">Education</a><a href="#profiles">Profiles</a><a href="#resume">Resume</a><a href="#contact">Contact</a></nav><a class="small" href="workspace.html" style="display:inline-flex;align-items:center;white-space:nowrap">Live Workspace ↗</a><button class="small" id="adminLoginBtn" type="button">Login as Admin</button></header>
 <main><section class="wrap hero" id="home"><div><div class="eyebrow">● Aspiring data analyst · Portfolio</div><h1>Hi, I'm<br><span class="gradient" id="heroName">Dhruv Gupta</span><br>I find the<br>story in data.</h1><p class="lead" id="intro">I’m learning data analytics step by step, currently practising Excel and Power BI, learning SQL, and planning to start Python. I enjoy cleaning data, exploring patterns and building clear, useful reports.</p><div class="actions"><a class="btn" href="#projects">Explore my projects ↗</a><a class="btn ghost" href="#about">More about me</a><a class="btn" href="workspace.html">Open Live Workspace ↗</a></div></div><div class="orb"><b>DG</b></div></section>
@@ -223,47 +268,3 @@ refreshCount();
 })();
 </script>
 <script>(()=>{const b=document.getElementById('navToggle'),n=document.getElementById('primaryNav');if(!b||!n)return;const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Open navigation');b.textContent='☰'};b.addEventListener('click',()=>{const open=!n.classList.contains('open');n.classList.toggle('open',open);b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?'Close navigation':'Open navigation');b.textContent=open?'✕':'☰'});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});window.addEventListener('resize',()=>{if(window.innerWidth>750)close()})})();</script></body></html>
-/* Header controls: keep the original Like and Admin button appearance; only Feedback and Contact stay as compact icons. */
-header{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
-header>a:first-child{background:transparent!important;box-shadow:none!important}
-#adminLoginBtn{display:inline-block;min-height:0;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(110deg,var(--cyan),#7bbcff);color:#081323;font-size:16px;font-weight:800;box-shadow:none}
-#adminLoginBtn:before{content:none!important;display:none!important}
-.floating-like{top:88px;bottom:auto;right:18px;padding:15px 22px;gap:12px;border:2px solid #ffffff70;border-radius:999px;background:linear-gradient(110deg,#ff79b8,#ff4f91);color:#190817;box-shadow:0 12px 35px #ff4f9160;font-size:1.08rem;font-weight:900;transform:none}
-.floating-like .heart{font-size:1.55rem}
-.floating-like-count{font-size:.82rem;padding:4px 9px}
-@media(max-width:750px){#adminLoginBtn{padding:8px 10px;font-size:.72rem}}
-@media(max-width:520px){.floating-like{top:78px;bottom:auto;right:12px;padding:12px 16px;font-size:.98rem;transform:none}.floating-like .heart{font-size:1.35rem}}
-
-/* Final correction: transparent header, original Admin and Like controls. */
-header.wrap,body>header,header.wrap::before,header.wrap::after{
-  background:transparent!important;background-color:transparent!important;background-image:none!important;
-  border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-header.wrap>a:first-child,header.wrap>nav,header.wrap>nav a{
-  background:transparent!important;background-color:transparent!important;box-shadow:none!important;
-}
-header.wrap>a:first-child{padding:0!important;border:0!important}
-#adminLoginBtn{
-  display:inline-block!important;background:linear-gradient(110deg,var(--cyan),#7bbcff)!important;
-  color:#081323!important;border:0!important;border-radius:12px!important;
-  padding:11px 16px!important;font-size:16px!important;font-weight:800!important;
-  box-shadow:none!important;min-height:0!important;
-}
-#adminLoginBtn:before{display:none!important;content:none!important}
-.floating-like{
-  position:fixed!important;top:20%!important;bottom:auto!important;right:18px!important;
-  display:flex!important;align-items:center!important;gap:12px!important;
-  padding:15px 22px!important;border:2px solid #ffffff70!important;border-radius:999px!important;
-  background:linear-gradient(110deg,#ff79b8,#ff4f91)!important;color:#190817!important;
-  box-shadow:0 12px 35px #ff4f9160!important;font-size:1.08rem!important;font-weight:900!important;
-  transform:translateY(-50%)!important;
-}
-.floating-like .heart{font-size:1.55rem!important}
-.floating-like-count{font-size:.82rem!important;padding:4px 9px!important}
-@media(max-width:750px){
-  #adminLoginBtn{padding:8px 10px!important;font-size:.72rem!important}
-}
-@media(max-width:520px){
-  .floating-like{top:20%!important;right:10px!important;bottom:auto!important;padding:9px 11px!important;font-size:.78rem!important;transform:translateY(-50%)!important}
-  .floating-like .heart{font-size:1.25rem!important}
-}
