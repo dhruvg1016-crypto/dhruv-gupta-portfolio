@@ -32,6 +32,21 @@ async function isAdmin(request, env) {
 }
 function guard(env) { return env.LOGIN_GUARD.get(env.LOGIN_GUARD.idFromName("portfolio-global")); }
 
+export class PortfolioContent {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(request) {
+    if (request.method === "GET") return json(200, await this.ctx.storage.get("content") || {});
+    if (request.method === "PUT") {
+      let value;
+      try { value = await request.json(); } catch { return json(400, { error: "Invalid content." }); }
+      if (!value || typeof value !== "object" || Array.isArray(value) || JSON.stringify(value).length > 500000) return json(400, { error: "Invalid or too-large content." });
+      await this.ctx.storage.put("content", value);
+      return json(200, { saved: true });
+    }
+    return json(405, { error: "Method not allowed" });
+  }
+}
+
 export class LoginGuard {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(request) {
@@ -77,6 +92,16 @@ export class LoginGuard {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/content") {
+      const stub = env.PORTFOLIO_CONTENT.get(env.PORTFOLIO_CONTENT.idFromName("portfolio-content"));
+      if (request.method === "GET") return stub.fetch("https://content/read");
+      if (request.method === "PUT") {
+        if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
+        if (!await isAdmin(request, env)) return json(401, { error: "Admin authentication required." });
+        return stub.fetch("https://content/write", { method: "PUT", headers: { "content-type": "application/json" }, body: await request.text() });
+      }
+      return json(405, { error: "Method not allowed" });
+    }
     if (url.pathname === "/api/admin-session") {
       if (request.method !== "GET") return json(405, { authenticated: false }, { allow: "GET" });
       return json(200, { authenticated: await isAdmin(request, env) });
