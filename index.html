@@ -223,3 +223,13 @@ refreshCount();
 })();
 </script>
 <script>(()=>{const b=document.getElementById('navToggle'),n=document.getElementById('primaryNav');if(!b||!n)return;const close=()=>{n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Open navigation');b.textContent='☰'};b.addEventListener('click',()=>{const open=!n.classList.contains('open');n.classList.toggle('open',open);b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?'Close navigation':'Open navigation');b.textContent=open?'✕':'☰'});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});window.addEventListener('resize',()=>{if(window.innerWidth>750)close()})})();</script></body></html>
+/* Header controls: keep the original Like and Admin button appearance; only Feedback and Contact stay as compact icons. */
+header{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
+header>a:first-child{background:transparent!important;box-shadow:none!important}
+#adminLoginBtn{display:inline-block;min-height:0;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(110deg,var(--cyan),#7bbcff);color:#081323;font-size:16px;font-weight:800;box-shadow:none}
+#adminLoginBtn:before{content:none!important;display:none!important}
+.floating-like{top:88px;bottom:auto;right:18px;padding:15px 22px;gap:12px;border:2px solid #ffffff70;border-radius:999px;background:linear-gradient(110deg,#ff79b8,#ff4f91);color:#190817;box-shadow:0 12px 35px #ff4f9160;font-size:1.08rem;font-weight:900;transform:none}
+.floating-like .heart{font-size:1.55rem}
+.floating-like-count{font-size:.82rem;padding:4px 9px}
+@media(max-width:750px){#adminLoginBtn{padding:8px 10px;font-size:.72rem}}
+@media(max-width:520px){.floating-like{top:78px;bottom:auto;right:12px;padding:12px 16px;font-size:.98rem;transform:none}.floating-like .heart{font-size:1.35rem}}
