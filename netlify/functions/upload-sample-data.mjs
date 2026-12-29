@@ -8,7 +8,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 function validAdmin(request) {
   const secret = process.env.SESSION_SECRET;
   const cookie = request.headers.get("cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)dg_admin_session=([0-9]+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match = cookie.match(/(?:^|;\s*)dg_admin_session=([0-9]+)\.([a-f0-9]{64})(?:;|$)/);
   if (!secret || !match) return false;
   const expires = Number(match[1]);
   const expected = createHmac("sha256", secret).update(String(expires)).digest("hex");
@@ -21,7 +21,11 @@ export default async (request) => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed" });
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
-  if (!origin || !host || new URL(origin).host !== host) return json(403, { error: "Invalid request origin" });
+  try {
+    if (!origin || !host || new URL(origin).host !== host) return json(403, { error: "Invalid request origin" });
+  } catch {
+    return json(403, { error: "Invalid request origin" });
+  }
   if (!validAdmin(request)) return json(401, { error: "Please sign in as admin first." });
 
   const token = process.env.GITHUB_TOKEN;
