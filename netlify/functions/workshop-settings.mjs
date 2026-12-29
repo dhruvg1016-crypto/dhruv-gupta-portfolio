@@ -5,7 +5,7 @@ const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{"co
 function isAdmin(request){
   const secret=process.env.SESSION_SECRET;
   const cookie=request.headers.get("cookie")||"";
-  const match=cookie.match(/(?:^|;\\s*)dg_admin_session=([0-9]+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match=cookie.match(/(?:^|;\s*)dg_admin_session=([0-9]+)\.([a-f0-9]{64})(?:;|$)/);
   if(!secret||!match)return false;
   const expires=Number(match[1]),expected=createHmac("sha256",secret).update(String(expires)).digest("hex");
   const a=Buffer.from(match[2]),b=Buffer.from(expected);
@@ -26,7 +26,7 @@ export default async request=>{
     const s=await store();
     if(body.clear===true){await s.delete("published");return json(200,{success:true,cleared:true});}
     const title=String(body.title||"").trim(),date=String(body.date||"").trim(),url=String(body.url||"").trim(),password=String(body.password||""),notes=String(body.notes||"").trim();
-    if(!title||!/^https:\\/\\//i.test(url)||title.length>120||date.length>120||password.length>200||notes.length>500)return json(400,{error:"Enter a workshop title and a valid https:// joining URL. Keep details within the stated limits."});
+    if(!title||!/^https:\/\//i.test(url)||title.length>120||date.length>120||password.length>200||notes.length>500)return json(400,{error:"Enter a workshop title and a valid https:// joining URL. Keep details within the stated limits."});
     await s.setJSON("published",{title,date,url,password,notes,updatedAt:new Date().toISOString()});
     return json(200,{success:true});
   }catch{return json(500,{error:"Could not save workshop details. Check the Netlify Blobs configuration."});}
