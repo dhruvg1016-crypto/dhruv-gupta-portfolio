@@ -1,0 +1,17 @@
+name = "dhruv-gupta-portfolio"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+exclude = ["worker.js", "wrangler.toml", "netlify/**", "node_modules/**", ".git/**"]
+
+[[durable_objects.bindings]]
+name = "LOGIN_GUARD"
+class_name = "LoginGuard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LoginGuard"]
