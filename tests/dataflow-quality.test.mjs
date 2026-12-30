@@ -108,3 +108,10 @@ test("embedded popup JavaScript parses", () => {
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
   new vm.Script(html.slice(scriptStart + 8, scriptEnd));
 });
+
+test("popup exposes reusable cleaning recipe controls and safe load messaging", () => {
+  assert.match(html, /id="saveRecipeBtn"/);
+  assert.match(html, /id="loadRecipeInput"/);
+  assert.match(html, /dataflow-cleaning-recipe/);
+  assert.match(html, /No data has been changed/);
+});
