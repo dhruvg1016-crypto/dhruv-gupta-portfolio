@@ -732,8 +732,8 @@ test("AI endpoint rate limiter blocks requests after its configured rolling wind
 });
 test("DataFlow mode choices preserve existing safe defaults and manual review controls", () => {
   assert.match(html, /data-view="cleaning"/);
-  assert.match(html, /data-view="basic"/);
-  assert.match(html, /data-view="clean"/);
+  assert.match(html, /data-goto="basic"/);
+  assert.match(html, /data-goto="clean"/);
   assert.match(html, /Apply recommended changes/);
   assert.match(html, /Preview changes and undo applied actions/);
   assert.match(html, /Relationships — select those to include/);
