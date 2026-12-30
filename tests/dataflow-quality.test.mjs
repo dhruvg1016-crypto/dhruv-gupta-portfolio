@@ -659,4 +659,4 @@ test("Data Analyst Academy provides complete knowledge paths and quiz metadata",
     assert.equal(ctx.academyLessons[key].choices.length,3);
     assert.ok(ctx.academyLessons[key].answer>=0 && ctx.academyLessons[key].answer<3);
   }
-});\n
+});
