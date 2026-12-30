@@ -828,4 +828,97 @@ function previewReshape(){if(!requireData())return;try{var r=buildReshape();$("r
 function applyReshape(){if(!requireData())return;try{var before=snapshot(),r=buildReshape();if(!confirm("Apply this reshape?\\n"+r.detail+"\\nYou can undo it afterwards."))return;state.headers=r.headers;state.rows=r.rows;state.filter=null;state.page=0;commit("Advanced "+$("reshapeMode").value,r.detail,before);$("reshapeApplyBtn").disabled=true;previewReshape()}catch(e){toast(e.message||"Could not reshape dataset.")}}
 $("reshapeMode").addEventListener("change",updateReshapeControls);$("reshapePreviewBtn").addEventListener("click",previewReshape);$("reshapeApplyBtn").addEventListener("click",applyReshape);
 </script>
+
+<script>
+/* Intelligent modelling engine: profiling, composite keys, bridge detection and star-schema export. */
+(function(){
+"use strict";
+function imNorm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+function imValue(v){if(v===null||v===undefined)return "";var s=String(v).trim().toLowerCase();return ["","null","undefined","n/a","na"].includes(s)?"":s}
+function imTuple(row,cols){return JSON.stringify(cols.map(function(c){return imValue(row[c])}))}
+function imKeyProfile(source,cols){
+ var rows=source.rows,limit=Math.min(rows.length,100000),seen=new Set(),valid=0,duplicates=0;
+ for(var i=0;i<limit;i++){var vals=cols.map(function(c){return imValue(rows[i][c])});if(vals.some(function(v){return !v}))continue;valid++;var key=JSON.stringify(vals);if(seen.has(key))duplicates++;else seen.add(key)}
+ return {columns:cols,distinct:seen.size,valid:valid,uniqueness:valid?seen.size/valid:0,coverage:limit?valid/limit:0,checkedRows:limit};
+}
+function imProfile(source){
+ var limit=Math.min(source.rows.length,100000),columns=source.headers.map(function(name){
+  var values=source.rows.slice(0,Math.min(source.rows.length,2000)).map(function(r){return r[name]}),type=inferProfileType(values),present=source.rows.slice(0,limit).map(function(r){return imValue(r[name])}).filter(Boolean),distinct=new Set(present);
+  return {name:name,type:type,role:type==="Numeric"?"measure":type==="Date"?"date":"dimension",uniqueRatio:present.length?distinct.size/present.length:0,distinct:distinct.size,nonBlank:present.length};
+ });
+ var measures=columns.filter(function(c){return c.role==="measure"}),keys=[];
+ columns.forEach(function(c){var p=imKeyProfile(source,[c.name]);if(p.uniqueness>=.98&&p.coverage>=.8)keys.push(p)});
+ for(var a=0;a<columns.length;a++)for(var b=a+1;b<columns.length;b++){
+  var names=[columns[a].name,columns[b].name],p=imKeyProfile(source,names);
+  if(p.uniqueness>=.98&&p.coverage>=.8)keys.push(p);
+  if(columns.length<=18)for(var d=b+1;d<columns.length;d++){var triple=[columns[a].name,columns[b].name,columns[d].name],q=imKeyProfile(source,triple);if(q.uniqueness>=.98&&q.coverage>=.8)keys.push(q)}
+ }
+ keys.sort(function(x,y){return x.columns.length-y.columns.length||y.coverage-x.coverage});
+ keys=keys.filter(function(k,i){return !keys.slice(0,i).some(function(prev){return prev.columns.every(function(c){return k.columns.includes(c)})})}).slice(0,8);
+ var fkLike=columns.filter(function(c){return c.role!=="measure"&&c.uniqueRatio<.98&&c.nonBlank>0});
+ var dimensionScore=keys.length?2:0;var factScore=measures.length*3+Math.log10(source.rows.length+1)+fkLike.length*1.5;
+ var role=measures.length&&fkLike.length>=1?"fact":measures.length?"fact_candidate":fkLike.length>=2&&!measures.length?"bridge_candidate":keys.length?"dimension_candidate":"source";
+ var table=source.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_|_$/g,"")||"Dataset";
+ return {name:source.name,table:table,rows:source.rows.length,columns:columns,measures:measures.map(function(c){return c.name}),keys:keys,foreignKeyCandidates:fkLike.map(function(c){return c.name}),role:role,score:factScore,dimensionScore:dimensionScore};
+}
+function imRelationship(a,b){
+ var common=a.columns.map(function(c){return c.name}).filter(function(name){return b.columns.some(function(x){return imNorm(x.name)===imNorm(name)})});
+ var groups=[];
+ common.forEach(function(name){var other=b.columns.find(function(c){return imNorm(c.name)===imNorm(name)}).name;groups.push({a:[name],b:[other]})});
+ var shared=new Map();a.columns.forEach(function(c){var key=imNorm(c.name);if(key&&b.columns.some(function(x){return imNorm(x.name)===key})){if(!shared.has(key))shared.set(key,[]);shared.get(key).push(c.name)}});
+ var sharedNames=Array.from(shared.values()).map(function(x){return x[0]}).filter(function(n){return n});
+ if(sharedNames.length>=2){
+  var otherNames=sharedNames.map(function(n){return b.columns.find(function(c){return imNorm(c.name)===imNorm(n)}).name});
+  if(sharedNames.length<=3)groups.push({a:sharedNames,b:otherNames});
+ }
+ var found=[];
+ groups.forEach(function(g){
+  var ka=imKeyProfile(modelSources.find(function(s){return s.name===a.name}),g.a),kb=imKeyProfile(modelSources.find(function(s){return s.name===b.name}),g.b);
+  if(ka.coverage<.5||kb.coverage<.5)return;
+  var sa=new Set(),sb=new Set(),ra=modelSources.find(function(s){return s.name===a.name}).rows,rb=modelSources.find(function(s){return s.name===b.name}).rows;
+  for(var i=0;i<Math.min(ra.length,100000);i++){var v=imTuple(ra[i],g.a);if(v!=="[]"&&!g.a.some(function(c){return !imValue(ra[i][c])}))sa.add(v)}
+  for(var j=0;j<Math.min(rb.length,100000);j++){var v2=imTuple(rb[j],g.b);if(v2!=="[]"&&!g.b.some(function(c){return !imValue(rb[j][c])}))sb.add(v2)}
+  var smaller=sa.size<=sb.size?sa:sb,larger=sa.size<=sb.size?sb:sa,overlap=0;smaller.forEach(function(v){if(larger.has(v))overlap++});
+  var coverage=smaller.size?overlap/smaller.size:0;if(coverage<.8)return;
+  var ua=ka.uniqueness>=.98,ub=kb.uniqueness>=.98,card=ua&&ub?"one-to-one":ua?"one-to-many":ub?"many-to-one":"many-to-many";
+  var signature=g.a.join("|")+"::"+g.b.join("|");
+  if(found.some(function(x){return x.signature===signature}))return;
+  found.push({leftSource:a.name,leftColumns:g.a,rightSource:b.name,rightColumns:g.b,cardinality:card,coverage:Math.round(coverage*100),uniqueLeft:ua,uniqueRight:ub,accepted:false,composite:g.a.length>1,signature:signature});
+ });
+ return found.sort(function(x,y){return y.coverage-x.coverage||x.leftColumns.length-y.leftColumns.length}).slice(0,8);
+}
+function imRender(profiles,relations,star){
+ var host=$("multiModelOutput");host.innerHTML="";
+ var intro=document.createElement("div");intro.className="note";intro.textContent="Intelligent model analysis completed locally. Key profiling checks up to 100,000 rows per source. Review table roles and every relationship before exporting; suggestions are not applied to source data.";host.appendChild(intro);
+ var stats=document.createElement("div");stats.className="model-summary";[["Tables",profiles.length],["Relationships",relations.length],["Bridge candidates",profiles.filter(function(p){return p.role==="bridge_candidate"}).length]].forEach(function(x){var m=document.createElement("div");m.className="metric";m.innerHTML="<div class='label'>"+x[0]+"</div><strong>"+x[1]+"</strong>";stats.appendChild(m)});host.appendChild(stats);
+ var heading=document.createElement("h3");heading.textContent="Detected table roles & candidate keys";heading.style.marginTop="16px";host.appendChild(heading);
+ profiles.forEach(function(p){var item=document.createElement("div");item.className="history-item";var left=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small");b.textContent=p.table+" · "+p.role.replace(/_/g," ");small.textContent=p.name+" · "+fmt(p.rows)+" rows · "+p.measures.length+" measures · candidate key: "+(p.keys[0]?p.keys[0].columns.join(" + "):"not established");left.appendChild(b);left.appendChild(small);item.appendChild(left);host.appendChild(item)});
+ var rh=document.createElement("h3");rh.textContent="Relationships — select those to include";rh.style.marginTop="16px";host.appendChild(rh);
+ if(!relations.length){var empty=document.createElement("p");empty.className="tiny muted";empty.textContent="No high-confidence relationships were found. Try adding datasets with shared key fields or map equivalent columns first.";host.appendChild(empty)}
+ relations.forEach(function(r){var label=document.createElement("label");label.className="action";label.style.cursor="pointer";var info=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small"),check=document.createElement("input");b.textContent=r.leftSource+" ["+r.leftColumns.join(" + ")+"] ↔ "+r.rightSource+" ["+r.rightColumns.join(" + ")+"]";small.textContent=r.cardinality+" · "+r.coverage+"% tuple overlap · "+(r.composite?"composite key":"single-column key")+(r.cardinality==="many-to-many"?" · bridge/junction pattern possible":"");info.appendChild(b);info.appendChild(small);check.type="checkbox";check.checked=true;r.accepted=true;check.addEventListener("change",function(){r.accepted=check.checked});label.appendChild(info);label.appendChild(check);host.appendChild(label)});
+ var sh=document.createElement("h3");sh.textContent="Star-schema draft";sh.style.marginTop="16px";host.appendChild(sh);
+ var note=document.createElement("p");note.className="tiny muted";note.textContent="Fact tables hold measurable events; dimensions describe entities; bridge candidates represent possible many-to-many junctions. Confirm roles and relationships before use.";host.appendChild(note);
+ var exportBtn=document.createElement("button");exportBtn.className="btn primary";exportBtn.style.marginTop="12px";exportBtn.textContent="Export reviewed star schema (JSON)";
+ exportBtn.addEventListener("click",function(){
+  var accepted=relations.filter(function(r){return r.accepted});
+  var tables=profiles.map(function(p){var role=p.role==="fact"||p.role==="fact_candidate"?"fact":p.role==="bridge_candidate"?"bridge":p.role==="dimension_candidate"?"dimension":"unclassified";return {source:p.name,table:p.table,role:role,rowCount:p.rows,grain:role==="fact"?"One source row per recorded event; confirm business grain.":role==="bridge"?"One source row per observed key combination; confirm junction grain.":null,candidatePrimaryKeys:p.keys.map(function(k){return {columns:k.columns,uniquenessPercent:Number((k.uniqueness*100).toFixed(2)),coveragePercent:Number((k.coverage*100).toFixed(2)),checkedRows:k.checkedRows}}),columns:p.columns.map(function(c){return {name:c.name,dataType:c.type,suggestedRole:c.role,distinctValues:c.distinct,uniqueRatio:Number(c.uniqueRatio.toFixed(4))}})}});
+  var schema={modelType:"dataflow-intelligent-star-schema",schemaVersion:2,generatedAt:new Date().toISOString(),factTableCandidates:profiles.filter(function(p){return p.role==="fact"||p.role==="fact_candidate"}).map(function(p){return p.table}),dimensionTableCandidates:profiles.filter(function(p){return p.role==="dimension_candidate"}).map(function(p){return p.table}),bridgeTableCandidates:profiles.filter(function(p){return p.role==="bridge_candidate"}).map(function(p){return p.table}),tables:tables,relationships:accepted.map(function(r){return {from:{source:r.leftSource,columns:r.leftColumns},to:{source:r.rightSource,columns:r.rightColumns},cardinality:r.cardinality,matchCoveragePercent:r.coverage,relationshipType:r.cardinality==="many-to-many"?"many_to_many_bridge_candidate":"direct",compositeKey:r.composite}}),validation:{reviewedByUser:true,warning:"Suggested roles, grain and joins require business validation. No physical tables or source rows were created or modified."}};
+  download("dataflow-intelligent-star-schema.json",new Blob([JSON.stringify(schema,null,2)],{type:"application/json"}));toast("Reviewed star-schema definition exported.");
+ });host.appendChild(exportBtn);
+}
+function imAnalyse(){
+ if(!modelSources.length){toast("Add at least one prepared dataset first.");return}
+ try{
+  var profiles=modelSources.map(imProfile),fact=profiles.slice().sort(function(a,b){return b.score-a.score||b.rows-a.rows})[0];
+  profiles.forEach(function(p){if(p===fact&&p.role==="fact_candidate")p.role="fact";else if(p!==fact&&p.role==="fact")p.role="fact_candidate"});
+  var relations=[];for(var i=0;i<profiles.length;i++)for(var j=i+1;j<profiles.length;j++)relations=relations.concat(imRelationship(profiles[i],profiles[j]));
+  modelSuggestions=relations;multiModelDefinition={modelType:"dataflow-intelligent-star-schema",schemaVersion:2,factTableCandidates:profiles.filter(function(p){return p.role==="fact"||p.role==="fact_candidate"}).map(function(p){return p.table}),tables:profiles.map(function(p){return {source:p.name,table:p.table,suggestedRole:p.role,candidateKeys:p.keys.map(function(k){return k.columns})}}),relationships:relations};
+  imRender(profiles,relations,fact);
+ }catch(error){console.error(error);toast(error.message||"The modelling engine could not complete analysis.")}
+}
+window.dataflowIntelligentModel={analyse:imAnalyse};
+$("autoModelBtn").addEventListener("click",function(event){event.preventDefault();imAnalyse()});
+})();
+</script>
+
 </body></html>
