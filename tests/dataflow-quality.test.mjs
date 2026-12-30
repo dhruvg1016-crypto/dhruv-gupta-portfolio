@@ -298,6 +298,15 @@ test("CSV export neutralizes spreadsheet formula injection in text values", () =
   assert.equal(ctx.csvEscape("ordinary text"), "ordinary text");
 });
 
+test("quality reports offer TXT, JSON and CSV export formats", () => {
+  assert.match(html, /data-export="report-json"/);
+  assert.match(html, /data-export="report-csv"/);
+  assert.match(html, /reportType:"dataflow-quality-report"/);
+  assert.match(html, /quality-report\.json/);
+  assert.match(html, /quality-report\.csv/);
+  assert.match(html, /activity:state\.actions\.map/);
+});
+
 test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /25\*1024\*1024/);
   assert.match(html, /var PAGE_SIZE=100/);
