@@ -193,7 +193,7 @@ function buildAutoCleanPlan(){
  state.rows.forEach(function(r){state.headers.forEach(function(h){var v=r[h];if(typeof v==="string"){if(v!==v.trim())plan.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))plan.markers++}});var key=JSON.stringify(state.headers.map(function(h){var v=r[h];return isMissing(v)?"":typeof v==="string"?v.trim():v}));if(seen.has(key))plan.duplicates++;else seen.add(key)});
  state.headers.forEach(function(h){var vals=state.rows.map(function(r){return r[h]}).filter(function(v){return !isMissing(v)}),type=inferProfileType(vals);
   if(type==="Numeric"&&vals.length>=4){var a=vals.map(numericValue).filter(function(v){return v!==null}).sort(function(x,y){return x-y});if(a.length>=4){var q1=a[Math.floor((a.length-1)*.25)],q3=a[Math.floor((a.length-1)*.75)],iqr=q3-q1;plan.outliers+=a.filter(function(v){return v<q1-1.5*iqr||v>q3+1.5*iqr}).length}}
-  if(type==="Date"){var formats=new Set();vals.forEach(function(v){var x=String(v).trim();formats.add(/^\\d{4}-\\d{2}-\\d{2}/.test(x)?"YYYY-MM-DD":/^\\d{1,2}\\/\\d{1,2}\\//.test(x)?"M/D/Y":/^\\d{1,2}-\\d{1,2}-/.test(x)?"D-M-Y":"Other")});if(formats.size>1)plan.mixedDates++}
+  if(type==="Date"){var formats=new Set();vals.forEach(function(v){var x=String(v).trim();formats.add(x.length>4&&x.charAt(4)==="-"?"YYYY-MM-DD":x.indexOf("/")>=0?"M/D/Y":x.indexOf("-")>=0?"D-M-Y":"Other")});if(formats.size>1)plan.mixedDates++}
  });
  return plan
 }
