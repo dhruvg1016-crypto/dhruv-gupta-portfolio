@@ -704,3 +704,38 @@ test("AI Worker validates stage-specific guidance and prevents non-aggregation e
   assert.match(source, /ALLOWED_ORIGINS/);
   assert.equal(typeof worker.default.fetch, "function");
 });
+
+
+test("aggregation offers standard defaults and fully manual local calculation controls", () => {
+  for (const id of ["manualAggregationWorkbench", "manualAggPreset", "manualAggOperation", "manualAggMetric", "manualAggGroup", "manualAggLimit", "manualAggRun", "manualAggOutput"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing local aggregation control: " + id);
+  }
+  assert.match(html, /Standard defaults/);
+  assert.match(html, /Manual setup/);
+  assert.match(html, /function applyManualAggPreset/);
+  assert.match(html, /function runManualAggregation/);
+  assert.match(html, /buildAssistantTask\(task\)/);
+  assert.match(html, /refreshManualAggregationColumns\(\)/);
+});
+test("AI endpoint rate limiter blocks requests after its configured rolling window limit", async () => {
+  const { LoginGuard } = await import("../worker.js");
+  const data = new Map();
+  const storage = { get: async key => data.get(key), put: async (key, value) => data.set(key, value), delete: async key => data.delete(key) };
+  const limiter = new LoginGuard({ storage });
+  const check = () => limiter.fetch(new Request("https://guard/ai-check?key=hashed-ip")).then(r => r.json());
+  const hit = () => limiter.fetch(new Request("https://guard/ai-hit?key=hashed-ip", { method: "POST" })).then(r => r.json());
+  assert.equal((await check()).blocked, false);
+  for (let i = 0; i < 30; i++) await hit();
+  const blocked = await check();
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.remaining, 0);
+});
+test("DataFlow mode choices preserve existing safe defaults and manual review controls", () => {
+  assert.match(html, /data-view="cleaning"/);
+  assert.match(html, /data-view="basic"/);
+  assert.match(html, /data-view="clean"/);
+  assert.match(html, /Apply recommended changes/);
+  assert.match(html, /Preview changes and undo applied actions/);
+  assert.match(html, /Relationships — select those to include/);
+  assert.match(html, /Confirm model & export JSON/);
+});
