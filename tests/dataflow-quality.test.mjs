@@ -504,3 +504,14 @@ test("advanced scan handles a large dataset and counts row-level cleaning issues
   assert.equal(plan.emptyRows, 1);
   assert.equal(plan.duplicates, 1);
 });
+
+
+test("DataFlow offers sample datasets, import feedback, session summary and mobile-friendly controls", () => {
+  for (const id of ["importFeedback", "importProgress", "importError", "sessionSummary", "sessionSummaryStatus"]) assert.ok(html.includes('id="' + id + '"'));
+  for (const sample of ["customers", "sales", "students"]) assert.match(html, new RegExp('data-sample="' + sample + '"'));
+  assert.match(html, /function setImportProgress/);
+  assert.match(html, /function showImportError/);
+  assert.match(html, /function renderSessionSummary/);
+  assert.match(html, /Last export:/);
+  assert.match(html, /max-width:680px\).*\.import-feedback progress/s);
+});
