@@ -159,6 +159,40 @@ export default {
       if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
       return json(200, { loggedOut: true }, { "set-cookie": SESSION_COOKIE + "=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" });
     }
+    if (url.pathname === "/api/upload-project-asset") {
+      if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
+      if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
+      if (!await isAdmin(request, env)) return json(401, { error: "Please sign in as admin first." });
+      if (!env.GITHUB_TOKEN) return json(503, { error: "Project uploads are not configured. The administrator must configure the existing GitHub upload secret." });
+      let form;
+      try { form = await request.formData(); } catch { return json(400, { error: "Please select a valid file." }); }
+      const file = form.get("asset");
+      const kind = String(form.get("kind") || "");
+      if (!file || typeof file.arrayBuffer !== "function") return json(400, { error: "Choose a file first." });
+      if (file.size < 1 || file.size > 8 * 1024 * 1024) return json(413, { error: "Files must be between 1 byte and 8 MB." });
+      const original = String(file.name || "upload").normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^[-.]+/, "");
+      const ext = original.split(".").pop().toLowerCase();
+      const imageTypes = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+      const datasetExts = ["csv", "xlsx", "xls", "json", "txt", "pdf"];
+      if (kind === "screenshot" && !imageTypes[ext]) return json(400, { error: "Screenshot must be a PNG, JPG or WEBP image." });
+      if (kind === "dataset" && !datasetExts.includes(ext)) return json(400, { error: "Dataset must be CSV, XLSX, XLS, JSON, TXT or PDF." });
+      if (!["screenshot", "dataset"].includes(kind)) return json(400, { error: "Invalid upload type." });
+      const repository = env.GITHUB_REPOSITORY || "dhruvg1016-crypto/dhruv-gupta-portfolio";
+      const branch = env.GITHUB_BRANCH || "main";
+      const filename = Date.now() + "-" + original.slice(-100);
+      const folder = kind === "screenshot" ? "project-assets" : "sample-data";
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const response = await fetch("https://api.github.com/repos/" + repository + "/contents/" + folder + "/" + encodeURIComponent(filename), {
+        method: "PUT",
+        headers: { authorization: "Bearer " + env.GITHUB_TOKEN, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
+        body: JSON.stringify({ message: "Upload project " + kind + ": " + filename, branch, content: btoa(binary) })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return json(response.status, { error: result.message || "Could not save the project file." });
+      return json(200, { uploaded: true, name: filename, url: "https://github.com/" + repository + "/raw/refs/heads/" + branch + "/" + folder + "/" + encodeURIComponent(filename) });
+    }
     if (url.pathname === "/api/upload-sample-data") {
       if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
       if (!sameOrigin(request)) return json(403, { error: "Invalid request origin" });
