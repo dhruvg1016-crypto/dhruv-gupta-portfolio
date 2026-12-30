@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var b=window.dataflowSqlBridge;if(!b)return,db=null,last=null;
+var b=window.dataflowSqlBridge,db=null,last=null;if(!b)return;
 function $(id){return document.getElementById(id)}
 function quote(s){return '"'+String(s).replace(/"/g,'""')+'"'}
 function library(){return new Promise(function(ok,no){if(window.initSqlJs){ok(window.initSqlJs);return}var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js";s.onload=function(){window.initSqlJs?ok(window.initSqlJs):no(Error("SQLite library unavailable"))};s.onerror=function(){no(Error("Could not load SQLite library"))};document.head.appendChild(s)})}
