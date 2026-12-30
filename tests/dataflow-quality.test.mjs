@@ -826,10 +826,18 @@ test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggre
   assert.match(html, /Continue to Data Aggregation/);
 });
 
-test("DataFlow carries prepared datasets from cleaning into modelling and selected model sources into aggregation", () => {
-  assert.match(html, /if\(b\.dataset\.goto==="model"&&state\.headers\.length\)addCurrentDatasetToModel\(\)/);
+test("DataFlow connects import, preparation, modelling and aggregation in sequence", () => {
+  const importStep = html.indexOf('data-view="data"><span class="ico">▦</span>01 · Data Import');
+  const cleanStep = html.indexOf('data-view="cleaning"><span class="ico">✧</span>02 · Cleaning & Transformation');
+  const modelStep = html.indexOf('data-view="model"><span class="ico">◇</span>03 · Data Modelling');
+  const aggregateStep = html.indexOf('data-view="aggregation"><span class="ico">▤</span>04 · Data Aggregation');
+  assert.ok(importStep >= 0 && importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
+  assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"cleaning"\)/);
   assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
-  assert.match(html, /use\.textContent="Use for aggregation"/);
+  assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
+  assert.match(html, /id="aggregationDatasetSelect"/);
+  assert.match(html, /function renderAggregation\(\)[\s\S]*?modelSources\.forEach\(function\(source,index\)/);
+  assert.match(html, /picker\.onchange=function\(\)\{var index=Number\(picker\.value\);if\(Number\.isInteger\(index\)\)useModelSourceForAggregation\(index\)\}/);
   assert.match(html, /function useModelSourceForAggregation\(index\)[\s\S]*?state\.rows=clone\(source\.rows\)[\s\S]*?state\.headers=source\.headers\.slice\(\)[\s\S]*?go\("aggregation"\)/);
   assert.match(html, /STEP 03 · STRUCTURE YOUR DATA/);
   assert.match(html, /STEP 04 · ANSWER A BUSINESS QUESTION/);
