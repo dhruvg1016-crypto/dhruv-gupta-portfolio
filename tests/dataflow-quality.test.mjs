@@ -262,7 +262,7 @@ test("exports preserve commas, quotes, line breaks and nested JSON values", () =
 test("grouped summaries count rows and aggregate numeric values without changing source data", () => {
   const start = html.indexOf("function transformDatasetAdvanced");
   const end = html.indexOf("function populateAdvancedTransformColumns", start);
-  const ctx = { numericValue: value => value === "" || value == null ? null : Number(value), isMissing: value => value === "" || value == null };
+  const ctx = { numericValue: value => value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value), isMissing: value => value === "" || value == null };
   vm.createContext(ctx);
   vm.runInContext(html.slice(start, end) + ";this.transformDatasetAdvanced=transformDatasetAdvanced;", ctx);
   const rows = [{ team: "A", score: 4 }, { team: "A", score: 6 }, { team: "B", score: 3 }, { team: "B", score: "" }];
