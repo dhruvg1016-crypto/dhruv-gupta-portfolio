@@ -933,8 +933,13 @@ function imRender(profiles,relations,star){
   var lines=["-- DataFlow Studio generated SQLite-compatible schema","-- Review candidate keys, grain, and relationship warnings before production use.","-- Source data is not changed by this script.","PRAGMA foreign_keys = ON;",""];
   profiles.forEach(function(p){
    var t=tableNames[p.name],key=p.keys[0],cols=p.columns.map(function(c){return "  "+imSqlName(c.name)+" "+imSqlType(c.type)});
-   if(key)cols.push("  PRIMARY KEY ("+key.columns.map(imSqlName).join(", ")+")");
-   foreignKeys[p.name].forEach(function(fk){cols.push("  FOREIGN KEY ("+fk.childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(tableNames[fk.parent])+" ("+fk.parentCols.map(imSqlName).join(", ")+")")});
+   if(key&&key.uniqueness===1&&key.coverage===1&&key.checkedRows===p.rows)cols.push("  PRIMARY KEY ("+key.columns.map(imSqlName).join(", ")+")");
+   p.keys.filter(function(k){return k.uniqueness===1&&k.coverage===1&&k.checkedRows===p.rows&&(!key||k.columns.join("|")!==key.columns.join("|"))}).forEach(function(k){cols.push("  UNIQUE ("+k.columns.map(imSqlName).join(", ")+")")});
+   foreignKeys[p.name].forEach(function(fk){
+    var parentProfile=profiles.find(function(x){return x.name===fk.parent}),exact=parentProfile&&parentProfile.keys.some(function(k){return k.columns.join("|")===fk.parentCols.join("|")&&k.uniqueness===1&&k.coverage===1&&k.checkedRows===parentProfile.rows});
+    if(exact)cols.push("  FOREIGN KEY ("+fk.childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(tableNames[fk.parent])+" ("+fk.parentCols.map(imSqlName).join(", ")+")");
+    else lines.push("-- REVIEW REQUIRED: relationship to "+tableNames[fk.parent]+" not enforced; parent key is not proven unique and complete across all rows.");
+   });
    lines.push("CREATE TABLE IF NOT EXISTS "+imSqlName(t)+" (",cols.join(",\\n"),");","");
   });
   accepted.filter(function(r){return r.cardinality==="many-to-many"}).forEach(function(){lines.push("-- REVIEW REQUIRED: many-to-many relationship; create and populate a bridge table after defining its grain.")});
