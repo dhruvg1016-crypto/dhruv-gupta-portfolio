@@ -905,7 +905,54 @@ function imRender(profiles,relations,star){
   var tables=profiles.map(function(p){var role=p.role==="fact"||p.role==="fact_candidate"?"fact":p.role==="bridge_candidate"?"bridge":p.role==="dimension_candidate"?"dimension":"unclassified";return {source:p.name,table:p.table,role:role,rowCount:p.rows,grain:role==="fact"?"One source row per recorded event; confirm business grain.":role==="bridge"?"One source row per observed key combination; confirm junction grain.":null,candidatePrimaryKeys:p.keys.map(function(k){return {columns:k.columns,uniquenessPercent:Number((k.uniqueness*100).toFixed(2)),coveragePercent:Number((k.coverage*100).toFixed(2)),checkedRows:k.checkedRows}}),columns:p.columns.map(function(c){return {name:c.name,dataType:c.type,suggestedRole:c.role,distinctValues:c.distinct,uniqueRatio:Number(c.uniqueRatio.toFixed(4))}})}});
   var schema={modelType:"dataflow-intelligent-star-schema",schemaVersion:2,generatedAt:new Date().toISOString(),factTableCandidates:profiles.filter(function(p){return p.role==="fact"||p.role==="fact_candidate"}).map(function(p){return p.table}),dimensionTableCandidates:profiles.filter(function(p){return p.role==="dimension_candidate"}).map(function(p){return p.table}),bridgeTableCandidates:profiles.filter(function(p){return p.role==="bridge_candidate"}).map(function(p){return p.table}),tables:tables,relationships:accepted.map(function(r){return {from:{source:r.leftSource,columns:r.leftColumns},to:{source:r.rightSource,columns:r.rightColumns},cardinality:r.cardinality,matchCoveragePercent:r.coverage,relationshipType:r.cardinality==="many-to-many"?"many_to_many_bridge_candidate":"direct",compositeKey:r.composite}}),validation:{reviewedByUser:true,warning:"Suggested roles, grain and joins require business validation. No physical tables or source rows were created or modified."}};
   download("dataflow-intelligent-star-schema.json",new Blob([JSON.stringify(schema,null,2)],{type:"application/json"}));toast("Reviewed star-schema definition exported.");
- });host.appendChild(exportBtn);
+ });
+ host.appendChild(exportBtn);
+ // Export a SQLite-compatible physical schema and the actual table data as separate CSV files.
+ function imSqlName(value){return '"'+String(value).replace(/"/g,'""')+'"'}
+ function imSqlType(type){return type==="Numeric"?"REAL":type==="Boolean"?"INTEGER":type==="Date"?"TEXT":"TEXT"}
+ function imCsvCell(value){var v=value===null||value===undefined?"":typeof value==="object"?JSON.stringify(value):String(value);if(/^[\\s]*[=+\\-@\\t]/.test(v))v="'"+v;return /[",\\r\\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+ function imValidation(profiles,relations){
+  var warnings=[],names=new Set();
+  profiles.forEach(function(p){var n=imNorm(p.table);if(names.has(n))warnings.push("Table name collision: "+p.table+". Rename one source before using the SQL script.");names.add(n);if(!p.keys.length)warnings.push(p.table+": no candidate primary key met the profiling thresholds.");if(p.rows>100000)warnings.push(p.table+": key and relationship profiling sampled at most 100,000 rows.");});
+  relations.filter(function(r){return r.cardinality==="many-to-many"}).forEach(function(r){warnings.push("Many-to-many relationship needs a bridge/junction design: "+r.leftSource+" ↔ "+r.rightSource+".")});
+  var graph=new Map();relations.filter(function(r){return r.accepted}).forEach(function(r){if(!graph.has(r.leftSource))graph.set(r.leftSource,new Set());graph.get(r.leftSource).add(r.rightSource)});
+  var visiting=new Set(),visited=new Set(),cycle=false;function visit(n){if(visiting.has(n)){cycle=true;return}if(visited.has(n))return;visiting.add(n);(graph.get(n)||[]).forEach(visit);visiting.delete(n);visited.add(n)}graph.forEach(function(_,n){visit(n)});
+  if(cycle)warnings.push("Selected relationships contain a cycle. Review filter direction and ambiguity in your BI tool.");
+  if(!warnings.length)warnings.push("No structural warnings detected by these checks. Business grain, role assignments and join meaning still require review.");
+  return warnings;
+ }
+ function imExportSql(){
+  var accepted=relations.filter(function(r){return r.accepted}),warnings=imValidation(profiles,accepted),used=new Set(),tableNames={};
+  profiles.forEach(function(p){var base=p.table||"Dataset",name=base,i=2;while(used.has(imNorm(name)))name=base+"_"+i++;used.add(imNorm(name));tableNames[p.name]=name});
+  var lines=["-- DataFlow Studio generated SQLite-compatible schema","-- Review candidate keys, grain, and relationship warnings before production use.","-- Source data is not changed by this script.",""];
+  profiles.forEach(function(p){
+   var t=tableNames[p.name],key=p.keys[0],cols=p.columns.map(function(c){return "  "+imSqlName(c.name)+" "+imSqlType(c.type)});if(key)cols.push("  PRIMARY KEY ("+key.columns.map(imSqlName).join(", ")+")");
+   lines.push("CREATE TABLE IF NOT EXISTS "+imSqlName(t)+" (",cols.join(",\\n"),");","");
+  });
+  accepted.forEach(function(r){
+   if(r.cardinality==="many-to-many"){lines.push("-- REVIEW REQUIRED: many-to-many relationship; create a bridge table after defining its grain.");return}
+   var fromUnique=r.uniqueLeft,toUnique=r.uniqueRight;
+   var parent=fromUnique?r.leftSource:r.rightSource,child=fromUnique?r.rightSource:r.leftSource;
+   var parentCols=fromUnique?r.leftColumns:r.rightColumns,childCols=fromUnique?r.rightColumns:r.leftColumns;
+   var parentName=tableNames[parent],childName=tableNames[child];
+   if(parentCols.length!==childCols.length)return;
+   lines.push("ALTER TABLE "+imSqlName(childName)+" ADD FOREIGN KEY ("+childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(parentName)+" ("+parentCols.map(imSqlName).join(", ")+");");
+  });
+  lines.push("","-- Validation notes:");warnings.forEach(function(w){lines.push("-- "+w.replace(/[\\r\\n]/g," "))});
+  download("dataflow-star-schema.sqlite.sql",new Blob([lines.join("\\n")],{type:"text/sql"}));
+  toast("SQLite-compatible SQL schema exported. Review warnings before running it.");
+ }
+ function imExportCsv(){
+  profiles.forEach(function(p){var source=modelSources.find(function(x){return x.name===p.name});if(!source)return;var rows=[source.headers.map(imCsvCell).join(",")];source.rows.forEach(function(row){rows.push(source.headers.map(function(h){return imCsvCell(row[h])}).join(","))});var safe=tableNamesForFile(p.table);download(safe+".csv",new Blob(["\\uFEFF"+rows.join("\\r\\n")],{type:"text/csv;charset=utf-8"}))});
+  toast("CSV data exports started — one file per model table.");
+ }
+ function tableNamesForFile(name){return String(name||"dataset").replace(/[^a-z0-9_-]+/gi,"_").replace(/^_+|_+$/g,"")||"dataset"}
+ var tools=document.createElement("div");tools.className="toolbar";tools.style.marginTop="10px";
+ var sqlBtn=document.createElement("button");sqlBtn.className="btn";sqlBtn.textContent="Download SQL schema";sqlBtn.addEventListener("click",imExportSql);
+ var csvBtn=document.createElement("button");csvBtn.className="btn";csvBtn.textContent="Download table data (CSV)";csvBtn.addEventListener("click",imExportCsv);
+ tools.appendChild(sqlBtn);tools.appendChild(csvBtn);host.appendChild(tools);
+ var validation=document.createElement("div");validation.className="note";validation.style.marginTop="10px";
+ validation.textContent="Model validation: "+imValidation(profiles,relations).join(" ");host.appendChild(validation);
 }
 function imAnalyse(){
  if(!modelSources.length){toast("Add at least one prepared dataset first.");return}
