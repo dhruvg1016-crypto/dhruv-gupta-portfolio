@@ -782,3 +782,26 @@ test("AI profiling samples at most 20,000 rows and reports the sample size", () 
   assert.ok(html.includes("slice(0,20000)"));
   assert.ok(html.includes("sampledRows:sample.length"));
 });
+
+test("SQL workspace provides local SQLite import, dataset packaging, query and exports", () => {
+  const sql = fs.readFileSync(new URL("../dataflow-sql.js", import.meta.url), "utf8");
+  assert.match(html, /data-view="sql"/);
+  assert.match(html, /id="sqlEditor"/);
+  assert.match(html, /id="sqlBuildDb"/);
+  assert.match(html, /id="sqlFileInput"/);
+  assert.match(html, /id="sqlDownloadDb"/);
+  assert.match(sql, /sql-wasm\.js/);
+  assert.match(sql, /new SQL\.Database/);
+  assert.match(sql, /new Uint8Array\(reader\.result\)/);
+  assert.match(sql, /SELECT|WITH/);
+  assert.match(sql, /INSERT\|UPDATE\|DELETE/);
+  assert.match(sql, /dataflow-query-results\.csv/);
+  assert.match(sql, /dataflow-local-database\.sqlite/);
+  new vm.Script(sql);
+});
+test("SQL workspace documents local-only processing and read-only query restrictions", () => {
+  assert.match(html, /SQL runs locally in this browser/);
+  assert.match(html, /SELECT only/);
+  assert.match(html, /not a live connection to a remote production database/);
+  assert.match(html, /5,000 displayed rows/);
+});
