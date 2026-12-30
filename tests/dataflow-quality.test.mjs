@@ -404,3 +404,24 @@ test("advanced transformation UI exposes expanded text and numeric operations", 
   assert.match(html, /regular expression pattern/i);
   assert.match(html, /Extracted digits from/);
 });
+
+test("advanced preparation exposes bulk duplicate, missing, type, contact and date tools", () => {
+  for (const id of ["advancedPrepWorkbench", "prepOperation", "prepColumn", "prepOption", "prepPreviewBtn", "prepApplyBtn", "prepPreview"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing advanced preparation control: " + id);
+  }
+  for (const label of ["Find similar duplicate records", "Fill missing values in a column", "Convert column data type", "Standardise email addresses", "Standardise phone numbers", "Parse and standardise dates"]) {
+    assert.ok(html.includes(label));
+  }
+});
+test("advanced preparation similarity and explicit date parsing are conservative", () => {
+  const start = html.indexOf("function prepLevenshtein");
+  const end = html.indexOf("function prepConfig", start);
+  assert.ok(start >= 0 && end > start);
+  const context = { };
+  vm.createContext(context);
+  vm.runInContext(html.slice(start, end), context);
+  assert.ok(context.prepSimilarity("Alice Smith", "Alicia Smith") > 0.8);
+  assert.equal(context.prepDate("31/12/2026", "dmy"), "2026-12-31");
+  assert.equal(context.prepDate("31/12/2026", "mdy"), null);
+  assert.equal(context.prepDate("2026-02-30", "ymd"), null);
+});
