@@ -940,15 +940,15 @@ function imRender(profiles,relations,star){
     if(exact)cols.push("  FOREIGN KEY ("+fk.childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(tableNames[fk.parent])+" ("+fk.parentCols.map(imSqlName).join(", ")+")");
     else lines.push("-- REVIEW REQUIRED: relationship to "+tableNames[fk.parent]+" not enforced; parent key is not proven unique and complete across all rows.");
    });
-   lines.push("CREATE TABLE IF NOT EXISTS "+imSqlName(t)+" (",cols.join(",\\n"),");","");
+   lines.push("CREATE TABLE IF NOT EXISTS "+imSqlName(t)+" (",cols.join(",\n"),");","");
   });
   accepted.filter(function(r){return r.cardinality==="many-to-many"}).forEach(function(){lines.push("-- REVIEW REQUIRED: many-to-many relationship; create and populate a bridge table after defining its grain.")});
   lines.push("","-- Validation notes:");warnings.forEach(function(w){lines.push("-- "+w.replace(/[\\r\\n]/g," "))});
-  download("dataflow-star-schema.sqlite.sql",new Blob([lines.join("\\n")],{type:"text/sql"}));
+  download("dataflow-star-schema.sqlite.sql",new Blob([lines.join("\n")],{type:"text/sql"}));
   toast("SQLite-compatible SQL schema exported. Review warnings before running it.");
  }
  function imExportCsv(){
-  profiles.forEach(function(p){var source=modelSources.find(function(x){return x.name===p.name});if(!source)return;var rows=[source.headers.map(imCsvCell).join(",")];source.rows.forEach(function(row){rows.push(source.headers.map(function(h){return imCsvCell(row[h])}).join(","))});var safe=tableNamesForFile(p.table);download(safe+".csv",new Blob(["\\uFEFF"+rows.join("\\r\\n")],{type:"text/csv;charset=utf-8"}))});
+  profiles.forEach(function(p){var source=modelSources.find(function(x){return x.name===p.name});if(!source)return;var rows=[source.headers.map(imCsvCell).join(",")];source.rows.forEach(function(row){rows.push(source.headers.map(function(h){return imCsvCell(row[h])}).join(","))});var safe=tableNamesForFile(p.table);download(safe+".csv",new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}))});
   toast("CSV data exports started — one file per model table.");
  }
  function imLoadXlsx(){return new Promise(function(resolve,reject){if(window.XLSX){resolve();return}var script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";script.onload=function(){window.XLSX?resolve():reject(Error("Excel library did not initialize."))};script.onerror=function(){reject(Error("Excel export library could not load. Check your connection and retry."))};document.head.appendChild(script)})}
