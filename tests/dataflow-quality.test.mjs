@@ -425,3 +425,24 @@ test("advanced preparation similarity and explicit date parsing are conservative
   assert.equal(context.prepDate("31/12/2026", "mdy"), null);
   assert.equal(context.prepDate("2026-02-30", "ymd"), null);
 });
+
+test("advanced shaping controls support conditional edits, calculated columns and column reordering", () => {
+  for (const id of ["advancedShapingWorkbench", "shapeAction", "shapeColumn", "shapeOperator", "shapeValue", "shapeReplacement", "shapeName", "shapeOther", "shapeCalc", "shapeDirection", "shapePreviewBtn", "shapeApplyBtn"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing shaping control: " + id);
+  }
+  assert.match(html, /Conditional value replacement/);
+  assert.match(html, /Create calculated column/);
+  assert.match(html, /Reorder a column/);
+});
+
+test("advanced data shaping adds conditional, calculated and reorder operations", () => {
+  for (const id of ["advancedShapingWorkbench", "shapeAction", "shapeColumn", "shapeOperator", "shapeValue", "shapeReplacement", "shapeName", "shapeOther", "shapeCalc", "shapeDirection", "shapePreviewBtn", "shapeApplyBtn"]) assert.ok(html.includes('id="' + id + '"'));
+});
+test("row filtering supports two conditions with AND or OR logic", () => {
+  for (const id of ["filterLogic", "filterColumn2", "filterOperator2", "filterValue2"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /Match ALL conditions \(AND\)/);
+  assert.match(html, /Match ANY condition \(OR\)/);
+});
+test("dataset merge offers left, inner, right and full join modes", () => {
+  for (const label of ["Left join", "Inner join", "Right join", "Full join"]) assert.ok(html.includes(label));
+});
