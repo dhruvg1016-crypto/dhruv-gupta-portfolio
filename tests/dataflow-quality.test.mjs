@@ -807,7 +807,7 @@ test("SQL workspace provides local SQLite import, dataset packaging, query and e
 test("SQL workspace documents local-only processing and read-only query restrictions", () => {
   assert.match(html, /temporary SQLite database in this browser/);
   assert.match(html, /Read-only · SELECT \/ WITH/);
-  assert.match(html, /Live connections to remote MySQL \/ PostgreSQL \/ SQL Server are not enabled yet/);
+  assert.match(html, /Live connections to remote MySQL \/ PostgreSQL \/ SQL Server databases are not enabled yet/);
   assert.match(html, /limited to 5,000 rows for preview and transfer/);
 });
 
