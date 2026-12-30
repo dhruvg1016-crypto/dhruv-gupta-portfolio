@@ -259,6 +259,22 @@ test("exports preserve commas, quotes, line breaks and nested JSON values", () =
   assert.equal(ctx.csvEscape({ city: "Lucknow" }), '"{""city"":""Lucknow""}"');
 });
 
+test("grouped summaries count rows and aggregate numeric values without changing source data", () => {
+  const start = html.indexOf("function transformDatasetAdvanced");
+  const end = html.indexOf("function populateAdvancedTransformColumns", start);
+  const ctx = { numericValue: value => value === "" || value == null ? null : Number(value), isMissing: value => value === "" || value == null };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.transformDatasetAdvanced=transformDatasetAdvanced;", ctx);
+  const rows = [{ team: "A", score: 4 }, { team: "A", score: 6 }, { team: "B", score: 3 }, { team: "B", score: "" }];
+  const counted = ctx.transformDatasetAdvanced(rows, ["team", "score"], { action: "group", column: "team", aggregate: "count" });
+  assert.deepEqual(Array.from(counted.headers), ["team", "Row count"]);
+  assert.deepEqual(Array.from(counted.rows, row => [row.team, row["Row count"]]), [["A", 2], ["B", 2]]);
+  const averaged = ctx.transformDatasetAdvanced(rows, ["team", "score"], { action: "group", column: "team", otherColumn: "score", aggregate: "average", name: "Mean score" });
+  assert.deepEqual(Array.from(averaged.rows, row => [row.team, row["Mean score"]]), [["A", 5], ["B", 3]]);
+  assert.equal(rows[0].score, 4);
+  assert.throws(() => ctx.transformDatasetAdvanced([{ team: "A", score: "bad" }], ["team", "score"], { action: "group", column: "team", otherColumn: "score", aggregate: "sum" }), /not valid numbers/);
+});
+
 test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /25\*1024\*1024/);
   assert.match(html, /var PAGE_SIZE=100/);
