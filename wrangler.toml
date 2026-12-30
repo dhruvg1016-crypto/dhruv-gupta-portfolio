@@ -11,14 +11,14 @@ run_worker_first = ["/api/*"]
 name = "LOGIN_GUARD"
 class_name = "LoginGuard"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["LoginGuard"]
-
 [[durable_objects.bindings]]
 name = "PORTFOLIO_CONTENT"
 class_name = "PortfolioContent"
 
-[[migrations]]
-tag = "v2"
-new_sqlite_classes = ["PortfolioContent"]
+[exports.LoginGuard]
+type = "durable-object"
+storage = "sqlite"
+
+[exports.PortfolioContent]
+type = "durable-object"
+storage = "sqlite"
