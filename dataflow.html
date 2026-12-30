@@ -850,7 +850,7 @@ function applyManualAggPreset(){
  var preset=$("manualAggPreset").value,op=$("manualAggOperation"),metric=$("manualAggMetric"),group=$("manualAggGroup");
  if(preset==="manual"){op.value="";metric.value="";group.value="";$("manualAggHelp").textContent="Manual setup: choose the exact operation, metric and grouping columns. No assumptions are applied.";return}
  var types=assistantSchema(),numeric=types.find(function(x){return x.type==="Numeric"}),dimension=types.find(function(x){return x.type!=="Numeric"&&x.type!=="Date"}),date=types.find(function(x){return x.type==="Date"});
- if(numeric){op.value=dimension?"group_sum":"total_sum";metric.value=numeric.name;group.value=dimension?dimension.name:date?date.name:""}
+ if(numeric){op.value=dimension?"group_sum":date?"monthly_sum":"total_sum";metric.value=numeric.name;group.value=dimension?dimension.name:date?date.name:""}
  else{op.value="total_count";metric.value="";group.value=""}
  $("manualAggHelp").textContent="Standard default suggestion only: "+(numeric?(dimension?"sum "+numeric.name+" by "+dimension.name:"sum "+numeric.name):"count records")+". Confirm that this matches your business question.";updateManualAggFields();
 }
