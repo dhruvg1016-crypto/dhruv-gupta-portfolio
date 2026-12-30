@@ -536,3 +536,28 @@ test("AI planning endpoint uses server-side credentials and validates requested 
   assert.match(worker, /allowedColumns\.has\(task\.groupBy\)/);
   assert.match(worker, /monthly_sum/);
 });
+
+test("AI analysis runner groups monthly totals only for strict ISO dates", () => {
+  const start = html.indexOf("function buildAssistantTask");
+  const end = html.indexOf("function runAssistantPlan", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = {
+    state: { headers: ["order_date", "revenue"], rows: [
+      { order_date: "2026-01-03", revenue: 10 },
+      { order_date: "2026-01-18", revenue: 15 },
+      { order_date: "2026-02-01", revenue: 20 }
+    ] },
+    numericValue: value => Number.isFinite(Number(value)) && String(value).trim() !== "" ? Number(value) : null,
+    isMissing: value => value === null || value === undefined || String(value).trim() === ""
+  };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.buildAssistantTask=buildAssistantTask;", ctx);
+  const result = ctx.buildAssistantTask({ operation: "monthly_sum", metricColumn: "revenue", groupBy: "order_date", label: "Monthly revenue" });
+  assert.deepEqual(Array.from(result.rows, row => [row.Month, row["Total revenue"]]), [["2026-01", 25], ["2026-02", 20]]);
+  ctx.state.rows[0].order_date = "03/01/2026";
+  assert.throws(() => ctx.buildAssistantTask({ operation: "monthly_sum", metricColumn: "revenue", groupBy: "order_date", label: "Monthly revenue" }), /non-ISO or ambiguous dates/);
+});
+test("Cloudflare Worker module parses and exports its fetch handler", async () => {
+  const worker = await import("../worker.js");
+  assert.equal(typeof worker.default.fetch, "function");
+});
