@@ -303,3 +303,13 @@ test("saved DataFlow projects validate version, columns and original/current row
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, headers: ["name", "name"] }), /unique/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, rows: [{ name: "Ada" }] }), /do not match/);
 });
+
+test("quality reports include before-and-after metrics, validation and activity exports", () => {
+  assert.match(html, /function buildQualityReport\(\)/);
+  assert.match(html, /function reportCSVRows\(report\)/);
+  assert.match(html, /data-export="report-json"/);
+  assert.match(html, /data-export="report-csv"/);
+  assert.match(html, /data-export="report-pdf"/);
+  assert.match(html, /before:before,after:after/);
+  assert.match(html, /validation:\{rules:/);
+});
