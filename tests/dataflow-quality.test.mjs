@@ -476,3 +476,27 @@ test("large dataset import enforces the documented 25 MB, one-million-row and 10
   assert.match(html, /parsed\.headers\.length>10000/);
   assert.match(html, /parsed\.rows\.length>1000000/);
 });
+
+
+test("advanced scan handles a large dataset and counts row-level cleaning issues", () => {
+  const fnStart = html.indexOf("function buildAutoCleanPlan");
+  const fnEnd = html.indexOf("function renderAutoCleanPlan", fnStart);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(fnStart, fnEnd) + ";this.buildAutoCleanPlan=buildAutoCleanPlan;", ctx);
+  const rows = Array.from({ length: 20000 }, (_, i) => ({
+    name: i % 100 === 0 ? " Person " + i + " " : "Person " + i,
+    note: i % 250 === 0 ? "N/A" : "ok",
+    amount: String(i)
+  }));
+  rows.push({ name: "Person 0", note: "ok", amount: "0" });
+  rows.push({ name: "", note: "  ", amount: "" });
+  ctx.state = { headers: ["name", "note", "amount"], rows };
+  const plan = ctx.buildAutoCleanPlan();
+  assert.equal(plan.rows, 20002);
+  assert.equal(plan.columns, 3);
+  assert.equal(plan.trim, 200);
+  assert.equal(plan.markers, 80);
+  assert.equal(plan.emptyRows, 1);
+  assert.equal(plan.duplicates, 1);
+});
