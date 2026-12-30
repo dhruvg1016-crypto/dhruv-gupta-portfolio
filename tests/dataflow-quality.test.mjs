@@ -237,9 +237,9 @@ test("CSV parser rejects malformed quote placement and characters after closing 
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(html.slice(csvStart, csvEnd) + ";this.parseCSV=parseCSV;", ctx);
-  assert.throws(() => ctx.parseCSV('name,note\\nAd"a,x'), /unexpected quote/);
-  assert.throws(() => ctx.parseCSV('name,note\\n"Ada"x,test'), /characters after a closing quote/);
-  assert.deepEqual(Array.from(ctx.parseCSV('name,note\\n"Ada" ,ok')[1]), ["Ada", "ok"]);
+  assert.throws(() => ctx.parseCSV('name,note\nAd"a,x'), /unexpected quote/);
+  assert.throws(() => ctx.parseCSV('name,note\n"Ada"x,test'), /characters after a closing quote/);
+  assert.deepEqual(Array.from(ctx.parseCSV('name,note\n"Ada" ,ok')[1]), ["Ada", "ok"]);
 });
 
 test("Excel import has explicit guards for empty workbooks and ignores blank worksheet rows", () => {
@@ -255,7 +255,7 @@ test("exports preserve commas, quotes, line breaks and nested JSON values", () =
   vm.createContext(ctx);
   vm.runInContext(html.slice(start, end) + ";this.csvEscape=csvEscape;", ctx);
   assert.equal(ctx.csvEscape('Ada, "A"'), '"Ada, ""A"""');
-  assert.equal(ctx.csvEscape("line one\\nline two"), '"line one\\nline two"');
+  assert.equal(ctx.csvEscape("line one\nline two"), '"line one\nline two"');
   assert.equal(ctx.csvEscape({ city: "Lucknow" }), '{"city":"Lucknow"}');
 });
 
