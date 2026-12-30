@@ -561,3 +561,22 @@ test("Cloudflare Worker module parses and exports its fetch handler", async () =
   const worker = await import("../worker.js");
   assert.equal(typeof worker.default.fetch, "function");
 });
+
+test("intelligent model package includes reusable source rows, relationship diagnostics and bridge design notes", () => {
+  assert.match(html, /dataflow-portable-model-package/);
+  assert.match(html, /Download complete model package/);
+  assert.match(html, /headers:source\?source\.headers:\[\]/);
+  assert.match(html, /rows:source\?source\.rows:\[\]/);
+  assert.match(html, /function imRelationshipDiagnostics/);
+  assert.match(html, /leftOnlyKeys:leftOnly/);
+  assert.match(html, /rightOnlyKeys:rightOnly/);
+  assert.match(html, /bridgeTablePlans/);
+  assert.match(html, /design_recommendation_not_materialized/);
+  assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
+});
+test("intelligent modelling export controls remain separate and source-safe", () => {
+  assert.match(html, /Download SQL schema/);
+  assert.match(html, /Download table data \(CSV\)/);
+  assert.match(html, /Download Excel workbook/);
+  assert.match(html, /source data is not changed/i);
+});
