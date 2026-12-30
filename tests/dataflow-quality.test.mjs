@@ -372,3 +372,35 @@ test("saved DataFlow projects validate version, columns and original/current row
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, headers: ["name", "name"] }), /unique/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, rows: [{ name: "Ada" }] }), /do not match/);
 });
+
+
+test("advanced transformations normalize text, extract characters, apply regex and round numbers", () => {
+  const start = html.indexOf("function transformDatasetAdvanced");
+  const end = html.indexOf("function populateAdvancedTransformColumns", start);
+  const ctx = {
+    numericValue: value => value === "" || value == null || !Number.isFinite(Number(String(value).replace(/,/g, ""))) ? null : Number(String(value).replace(/,/g, "")),
+    isMissing: value => value === "" || value == null || (typeof value === "string" && !value.trim())
+  };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.transformDatasetAdvanced=transformDatasetAdvanced;", ctx);
+  const rows = [{ text: "  A   B!!  ", code: "AB-123x", amount: 12.345 }, { text: "Hi,  there", code: "x9y8", amount: 2.1 }];
+  const run = (action, column, extra = {}) => ctx.transformDatasetAdvanced(rows, ["text", "code", "amount"], { action, column, ...extra });
+  assert.equal(run("spaces", "text").rows[0].text, "A B!!");
+  assert.equal(run("punctuation", "text").rows[0].text, "  A   B  ");
+  assert.equal(run("digits", "code").rows[0].code, "123");
+  assert.equal(run("letters", "code").rows[0].code, "ABx");
+  assert.equal(run("regex", "text", { delimiter: "\\s+", name: "_" }).rows[0].text, "_A_B!!_");
+  assert.equal(run("round", "amount", { precision: 2 }).rows[0].amount, 12.35);
+  assert.equal(rows[0].text, "  A   B!!  ", "source rows must remain unchanged");
+  assert.throws(() => run("regex", "text", { delimiter: "[", name: "" }), /regular expression is invalid/);
+  assert.throws(() => run("round", "text", { precision: 2 }), /non-numeric values/);
+});
+
+test("advanced transformation UI exposes expanded text and numeric operations", () => {
+  for (const action of ["spaces", "punctuation", "digits", "letters", "regex", "round"]) {
+    assert.match(html, new RegExp('value="' + action + '"'));
+  }
+  assert.match(html, /advancedPrecision/);
+  assert.match(html, /regular expression pattern/i);
+  assert.match(html, /Extracted digits from/);
+});
