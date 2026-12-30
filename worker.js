@@ -103,7 +103,7 @@ export default {
       return json(405, { error: "Method not allowed" });
     }
     if (url.pathname === "/api/admin-config-status") {
-      return json(200, { usernameConfigured: !!env.ADMIN_USERNAME, passwordConfigured: !!env.ADMIN_PASSWORD, sessionSecretConfigured: !!env.SESSION_SECRET });
+      return json(200, { usernameConfigured: !!env.ADMIN_USERNAME, usernameMatchesDhruvadmin: env.ADMIN_USERNAME === "dhruvadmin", passwordConfigured: !!env.ADMIN_PASSWORD, sessionSecretConfigured: !!env.SESSION_SECRET });
     }
     if (url.pathname === "/api/admin-session") {
       if (request.method !== "GET") return json(405, { authenticated: false }, { allow: "GET" });
