@@ -242,8 +242,8 @@ function normalizeProjectPayload(payload){
  if(payload.projectType!=="dataflow-studio"||payload.schemaVersion!==1)throw Error("This project file version is not supported.");
  if(!Array.isArray(payload.headers)||!payload.headers.length||!Array.isArray(payload.rows)||!Array.isArray(payload.original))throw Error("The project is missing its dataset.");
  var headers=payload.headers.map(function(h){return String(h)});var originalHeaders=Array.isArray(payload.originalHeaders)?payload.originalHeaders.map(String):(payload.original.length?Object.keys(payload.original[0]):headers.slice());if(headers.some(function(h){return !h.trim()})||new Set(headers).size!==headers.length)throw Error("Project column names must be present and unique.");
- function validRows(rows){return rows.every(function(row){return row&&typeof row==="object"&&!Array.isArray(row)&&headers.every(function(h){return Object.prototype.hasOwnProperty.call(row,h)})})}
- if(!validRows(payload.rows)||!validRows(payload.original))throw Error("Project rows do not match the saved columns.");
+ function validRows(rows,expectedHeaders){return rows.every(function(row){return row&&typeof row==="object"&&!Array.isArray(row)&&expectedHeaders.every(function(h){return Object.prototype.hasOwnProperty.call(row,h)})})}
+ if(!validRows(payload.rows,headers)||!validRows(payload.original,originalHeaders))throw Error("Project rows do not match the saved columns.");
  var actions=Array.isArray(payload.actions)?payload.actions.filter(function(a){return a&&typeof a.label==="string"}).map(function(a){return {label:a.label,detail:String(a.detail||""),time:String(a.time||"")}}):[];
  return {headers:headers,originalHeaders:originalHeaders,rows:payload.rows,original:payload.original,fileName:String(payload.fileName||"saved-project"),actions:actions};
 }
