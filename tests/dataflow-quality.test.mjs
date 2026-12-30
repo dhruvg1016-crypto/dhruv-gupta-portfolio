@@ -275,6 +275,16 @@ test("grouped summaries count rows and aggregate numeric values without changing
   assert.throws(() => ctx.transformDatasetAdvanced([{ team: "A", score: "bad" }], ["team", "score"], { action: "group", column: "team", otherColumn: "score", aggregate: "sum" }), /not valid numbers/);
 });
 
+test("grouped summaries keep blank categories and empty numeric groups safe", () => {
+  const start = html.indexOf("function transformDatasetAdvanced");
+  const end = html.indexOf("function populateAdvancedTransformColumns", start);
+  const ctx = { numericValue: value => value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value), isMissing: value => value === "" || value == null };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.transformDatasetAdvanced=transformDatasetAdvanced;", ctx);
+  const result = ctx.transformDatasetAdvanced([{ category: "", amount: "" }, { category: "A", amount: "2" }], ["category", "amount"], { action: "group", column: "category", otherColumn: "amount", aggregate: "average" });
+  assert.deepEqual(Array.from(result.rows, row => [row.category, row.Average]), [["(Blank)", ""], ["A", 2]]);
+});
+
 test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /25\*1024\*1024/);
   assert.match(html, /var PAGE_SIZE=100/);
