@@ -434,3 +434,15 @@ test("advanced shaping controls support conditional edits, calculated columns an
   assert.match(html, /Create calculated column/);
   assert.match(html, /Reorder a column/);
 });
+
+test("advanced data shaping adds conditional, calculated and reorder operations", () => {
+  for (const id of ["advancedShapingWorkbench", "shapeAction", "shapeColumn", "shapeOperator", "shapeValue", "shapeReplacement", "shapeName", "shapeOther", "shapeCalc", "shapeDirection", "shapePreviewBtn", "shapeApplyBtn"]) assert.ok(html.includes('id="' + id + '"'));
+});
+test("row filtering supports two conditions with AND or OR logic", () => {
+  for (const id of ["filterLogic", "filterColumn2", "filterOperator2", "filterValue2"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /Match ALL conditions \(AND\)/);
+  assert.match(html, /Match ANY condition \(OR\)/);
+});
+test("dataset merge offers left, inner, right and full join modes", () => {
+  for (const label of ["Left join", "Inner join", "Right join", "Full join"]) assert.ok(html.includes(label));
+});
