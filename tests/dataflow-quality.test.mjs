@@ -307,6 +307,27 @@ test("quality reports offer TXT, JSON and CSV export formats", () => {
   assert.match(html, /activity:state\.actions\.map/);
 });
 
+test("DataFlow includes keyboard accessibility and reduced-motion support", () => {
+  assert.match(html, /class="skip-link" href="#mainContent"/);
+  assert.match(html, /id="mainContent" tabindex="-1"/);
+  assert.match(html, /aria-label="DataFlow workspace"/);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(html, /:focus-visible/);
+});
+
+test("saved projects reject oversized or structurally unsafe datasets", () => {
+  const start = html.indexOf("function normalizeProjectPayload");
+  const end = html.indexOf("function saveProject", start);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.normalizeProjectPayload=normalizeProjectPayload;", ctx);
+  const valid = { projectType: "dataflow-studio", schemaVersion: 1, headers: ["name"], rows: [{ name: "A" }], original: [{ name: "A" }] };
+  assert.equal(ctx.normalizeProjectPayload(valid).rows.length, 1);
+  assert.throws(() => ctx.normalizeProjectPayload({ ...valid, rows: [{ name: "A", extra: "bad" }] }), /do not match/);
+  assert.throws(() => ctx.normalizeProjectPayload({ ...valid, rows: [{ name: {} }] }), /do not match/);
+});
+
 test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /25\*1024\*1024/);
   assert.match(html, /var PAGE_SIZE=100/);
