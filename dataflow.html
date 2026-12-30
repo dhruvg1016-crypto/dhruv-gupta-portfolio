@@ -1350,7 +1350,12 @@ function imAnalyse(){
 }
 window.dataflowIntelligentModel={analyse:imAnalyse};
 $("autoModelBtn").addEventListener("click",function(event){event.preventDefault();imAnalyse()});
+window.dataflowSqlBridge={
+ getSources:function(){var out=[];if(state.headers.length)out.push({name:state.fileName||"prepared_data",headers:state.headers.slice(),rows:clone(state.rows)});if(window.dataflowModelWorkspace)window.dataflowModelWorkspace.getSources().forEach(function(x){out.push({name:x.name,headers:x.headers.slice(),rows:x.rows})});return out},
+ inferType:inferProfileType,isMissing:isMissing,numericValue:numericValue,toast:toast,download:download,csvEscape:csvEscape,fmt:fmt
+};
 })();
 </script>
+<script src="dataflow-sql.js"></script>
 
 </body></html>
