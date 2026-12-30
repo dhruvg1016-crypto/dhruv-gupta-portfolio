@@ -80,12 +80,11 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 
  <section class="view active" id="overview">
   <div class="welcome"><div><div class="eyebrow">A CLEARER WAY TO PREPARE DATA</div><h1 class="heading">Make your data<br><span style="color:var(--cyan)">ready for insight.</span></h1><p class="sub">Bring in a dataset, understand its quality, make careful changes and export a clean result. One simple step at a time.</p></div><div class="welcome-actions"><button class="btn primary" data-goto="data">＋ Import a dataset</button><button class="btn" data-goto="quality">View quality</button></div></div>
-  <div class="steps" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+  <div class="steps" style="grid-template-columns:repeat(4,minmax(0,1fr))">
    <button class="step current" data-goto="data"><span class="number">01 / IMPORT</span><b>Upload data</b><span>Inspect rows and columns</span></button>
    <button class="step" data-goto="cleaning"><span class="number">02 / PREPARE</span><b>Clean & transform</b><span>Fix and shape the data</span></button>
    <button class="step" data-goto="aggregation"><span class="number">03 / AGGREGATE</span><b>Answer a question</b><span>Review AI calculations</span></button>
    <button class="step" data-goto="model"><span class="number">04 / MODEL</span><b>Build data model</b><span>Facts, dimensions, keys</span></button>
-   <button class="step" data-goto="history"><span class="number">05 / FINISH</span><b>Review & export</b><span>Keep a traceable record</span></button>
   </div>
   <div class="metrics">
    <article class="metric"><div class="label">Rows</div><strong id="mRows">—</strong><small>Records in current dataset</small></article>
@@ -154,7 +153,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 
 
  <section class="view" id="aggregation">
-  <div class="welcome"><div><div class="eyebrow">STEP 04 · ANSWER A BUSINESS QUESTION</div><h1 class="heading">Aggregate with a clear purpose.</h1><p class="sub">Tell DataFlow what you need in everyday language. AI proposes the metric, calculation and grouping using only columns in your dataset. Review the plan before running it.</p></div><div class="welcome-actions"><span class="pill good">Runs locally on your data</span></div></div>
+  <div class="welcome"><div><div class="eyebrow">STEP 03 · ANSWER A BUSINESS QUESTION</div><h1 class="heading">Aggregate with a clear purpose.</h1><p class="sub">Tell DataFlow what you need in everyday language. AI proposes the metric, calculation and grouping using only columns in your dataset. Review the plan before running it.</p></div><div class="welcome-actions"><span class="pill good">Runs locally on your data</span></div></div>
   <div class="grid2 aggregation-layout">
    <article class="panel"><div class="panel-title"><h2>AI Aggregation Assistant</h2><span class="pill" id="aggregationStatus">Waiting for a business question</span></div>
     <p class="tiny muted">Examples: “Show total sales by region”, “Count orders by payment method”, “Find the average order value”, “Show the highest and lowest sales by product”, or “Count unique customers in each region”.</p>
@@ -171,7 +170,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
  </section>
 
  <section class="view" id="model">
-  <div class="welcome"><div><div class="eyebrow">STEP 05 · STRUCTURE YOUR DATA</div><h1 class="heading">Build a data model.</h1><p class="sub">Define the grain, classify fields and create a reviewable fact-and-dimension model. DataFlow validates your choices and documents relationships without changing the prepared dataset.</p></div><div class="welcome-actions"><span class="pill good">Model definition only</span></div></div>
+  <div class="welcome"><div><div class="eyebrow">STEP 04 · STRUCTURE YOUR DATA</div><h1 class="heading">Build a data model.</h1><p class="sub">Define the grain, classify fields and create a reviewable fact-and-dimension model. DataFlow validates your choices and documents relationships without changing the prepared dataset.</p></div><div class="welcome-actions"><span class="pill good">Model definition only</span></div></div>
   <div class="grid2">
    <article class="panel"><div class="panel-title"><h2>Model setup</h2><span class="pill" id="modelStatus">Waiting for dataset</span></div>
     <label class="tiny muted" style="display:block;margin:10px 0 5px">Model / business process name</label><input class="field" id="modelName" maxlength="80" value="Sales" placeholder="e.g. Sales" style="width:100%">
