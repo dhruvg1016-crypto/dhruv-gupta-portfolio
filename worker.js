@@ -174,13 +174,15 @@ export default {
       const ext = original.split(".").pop().toLowerCase();
       const imageTypes = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
       const datasetExts = ["csv", "xlsx", "xls", "json", "txt", "pdf"];
+      const dashboardExts = ["pbix", "pbit", "twb", "twbx", "xlsx", "xls", "pdf", "zip"];
       if (kind === "screenshot" && !imageTypes[ext]) return json(400, { error: "Screenshot must be a PNG, JPG or WEBP image." });
       if (kind === "dataset" && !datasetExts.includes(ext)) return json(400, { error: "Dataset must be CSV, XLSX, XLS, JSON, TXT or PDF." });
-      if (!["screenshot", "dataset"].includes(kind)) return json(400, { error: "Invalid upload type." });
+      if (kind === "dashboard" && !dashboardExts.includes(ext)) return json(400, { error: "Dashboard file must be PBIX, PBIT, TWB, TWBX, XLSX, XLS, PDF or ZIP." });
+      if (!["screenshot", "dataset", "dashboard"].includes(kind)) return json(400, { error: "Invalid upload type." });
       const repository = env.GITHUB_REPOSITORY || "dhruvg1016-crypto/dhruv-gupta-portfolio";
       const branch = env.GITHUB_BRANCH || "main";
       const filename = Date.now() + "-" + original.slice(-100);
-      const folder = kind === "screenshot" ? "project-assets" : "sample-data";
+      const folder = kind === "screenshot" ? "project-assets" : kind === "dataset" ? "sample-data" : "dashboard-files";
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
