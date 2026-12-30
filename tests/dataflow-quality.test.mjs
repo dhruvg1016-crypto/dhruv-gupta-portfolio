@@ -115,3 +115,14 @@ test("popup exposes reusable cleaning recipe controls and safe load messaging", 
   assert.match(html, /dataflow-cleaning-recipe/);
   assert.match(html, /No data has been changed/);
 });
+
+test("simple transformations are presented as one guided, compact control", () => {
+  for (const id of ["transformColumn", "transformAction", "transformValue", "transformFind", "applyTransformBtn", "transformHelp"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  for (const action of ["Rename column", "Convert text to lowercase", "Convert text to UPPERCASE", "Convert text to Title Case", "Find and replace a value", "Remove column"]) {
+    assert.ok(html.includes(action));
+  }
+  assert.match(html, /Simple transformations/);
+  assert.match(html, /You can undo it afterwards/);
+});
