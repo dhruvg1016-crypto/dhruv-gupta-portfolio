@@ -808,7 +808,7 @@ test("SQL workspace documents local-only processing and read-only query restrict
   assert.match(html, /temporary SQLite database in this browser/);
   assert.match(html, /Read-only · SELECT \/ WITH/);
   assert.match(html, /Live connections to remote MySQL \/ PostgreSQL \/ SQL Server databases are not enabled yet/);
-  assert.match(html, /limited to 5,000 rows for preview and transfer/);
+  assert.match(html, /show up to 5,000 preview rows and support CSV export or transfer of up to 100,000 rows/);
 });
 
 test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggregate order", () => {
