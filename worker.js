@@ -35,6 +35,19 @@ function guard(env) { return env.LOGIN_GUARD.get(env.LOGIN_GUARD.idFromName("por
 export class PortfolioContent {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/workshop") {
+      if (request.method === "GET") return json(200, { workshop: await this.ctx.storage.get("workshop") || null });
+      if (request.method === "PUT") {
+        let value;
+        try { value = await request.json(); } catch { return json(400, { error: "Invalid workshop details." }); }
+        if (!value || typeof value !== "object" || Array.isArray(value) || !String(value.title || "").trim() || !/^https:\/\//i.test(String(value.url || "")) || String(value.title).length > 120 || String(value.date || "").length > 120 || String(value.password || "").length > 200 || String(value.notes || "").length > 500) return json(400, { error: "Enter a workshop title and a valid https:// joining URL. Keep details within the stated limits." });
+        await this.ctx.storage.put("workshop", { title: String(value.title).trim(), date: String(value.date || "").trim(), url: String(value.url).trim(), password: String(value.password || ""), notes: String(value.notes || "").trim(), updatedAt: new Date().toISOString() });
+        return json(200, { saved: true });
+      }
+      if (request.method === "DELETE") { await this.ctx.storage.delete("workshop"); return json(200, { cleared: true }); }
+      return json(405, { error: "Method not allowed" });
+    }
     if (request.method === "GET") return json(200, await this.ctx.storage.get("content") || {});
     if (request.method === "PUT") {
       let value;
@@ -92,6 +105,16 @@ export class LoginGuard {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/workshop") {
+      const stub = env.PORTFOLIO_CONTENT.get(env.PORTFOLIO_CONTENT.idFromName("portfolio-content"));
+      if (request.method === "GET") return stub.fetch("https://content/workshop");
+      if (request.method === "PUT" || request.method === "DELETE") {
+        if (!sameOrigin(request)) return json(403, { error: "Invalid request origin." });
+        if (!await isAdmin(request, env)) return json(401, { error: "Administrator login required." });
+        return stub.fetch("https://content/workshop", { method: request.method, headers: { "content-type": "application/json" }, body: request.method === "PUT" ? await request.text() : undefined });
+      }
+      return json(405, { error: "Method not allowed" });
+    }
     if (url.pathname === "/api/content") {
       const stub = env.PORTFOLIO_CONTENT.get(env.PORTFOLIO_CONTENT.idFromName("portfolio-content"));
       if (request.method === "GET") return stub.fetch("https://content/read");
