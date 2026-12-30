@@ -322,8 +322,8 @@ $('year').textContent=new Date().getFullYear();render();loadPortfolioContent();
 function show(){modal.classList.add('open');modal.setAttribute('aria-hidden','false');checkSession()}
 function hide(){modal.classList.remove('open');modal.style.removeProperty('display');modal.style.removeProperty('position');modal.style.removeProperty('inset');modal.style.removeProperty('place-items');modal.style.removeProperty('z-index');modal.setAttribute('aria-hidden','true')}
 function setState(active){window.dgAdminActive=!!active;form.hidden=active;signed.hidden=!active;document.getElementById('adminHeading').textContent=active?'Admin Dashboard':'Admin Login';msg.textContent=active?'You are signed in securely.':'Sign in to access the private admin area.';render();if(active&&window.refreshAdminLikes)window.refreshAdminLikes();}
-document.getElementById('adminEditProfileBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!window.dgAdminActive){msg.textContent='Please sign in as admin.';return;}hide();editProfile();});
-document.getElementById('adminAddProjectBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!window.dgAdminActive){msg.textContent='Please sign in as admin.';return;}hide();addProject();});
+document.getElementById('adminEditProfileBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!window.dgAdminActive){msg.textContent='Please sign in as admin.';return;}editProfile();});
+document.getElementById('adminAddProjectBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!window.dgAdminActive){msg.textContent='Please sign in as admin.';return;}addProject();});
 async function checkSession(){try{const r=await fetch('/api/admin-session',{credentials:'same-origin'});const d=await r.json();setState(r.ok&&d.authenticated)}catch{setState(false)}}
 document.getElementById('adminLoginBtn').addEventListener('click',show);
 document.getElementById('adminCloseBtn').addEventListener('click',hide);
