@@ -81,6 +81,18 @@ export class LoginGuard {
       await this.ctx.storage.delete("attempt:" + key);
       return json(200, { cleared: true });
     }
+    if (url.pathname === "/ai-check") {
+      const value = await this.ctx.storage.get("ai:" + key) || { count: 0, resetAt: Date.now() + 900000 };
+      if (value.resetAt <= Date.now()) return json(200, { blocked: false, remaining: 30 });
+      return json(200, { blocked: value.count >= 30, remaining: Math.max(0, 30 - value.count), retryAfter: Math.max(1, Math.ceil((value.resetAt - Date.now()) / 1000)) });
+    }
+    if (url.pathname === "/ai-hit" && request.method === "POST") {
+      let value = await this.ctx.storage.get("ai:" + key) || { count: 0, resetAt: Date.now() + 900000 };
+      if (value.resetAt <= Date.now()) value = { count: 0, resetAt: Date.now() + 900000 };
+      value.count += 1;
+      await this.ctx.storage.put("ai:" + key, value);
+      return json(200, { count: value.count, resetAt: value.resetAt });
+    }
     if (url.pathname === "/likes" && request.method === "GET") {
       const wantsAdmin = url.searchParams.get("admin") === "1";
       const entries = await this.ctx.storage.list({ prefix: "like:" });
@@ -126,6 +138,12 @@ export default {
       const schema = Array.isArray(body.schema) ? body.schema.slice(0, 100) : [];
       if (!prompt || prompt.length > 2000 || !schema.length || schema.some(x => !x || typeof x.name !== "string" || x.name.length > 160 || typeof x.type !== "string")) return reply(400, { error: "Enter a goal and load a dataset with valid column names first." });
       const conversation = Array.isArray(body.conversation) ? body.conversation.slice(-8).map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String(m && m.content || "").slice(0, 2000) })) : [];
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const rateKey = await sign(ip, "dataflow-ai-rate-limit-v1");
+      const limiter = guard(env);
+      const rate = await limiter.fetch("https://guard/ai-check?key=" + rateKey).then(r => r.json());
+      if (rate.blocked) return reply(429, { error: "DataFlow AI request limit reached. Please wait before asking for more AI assistance." , retryAfter: rate.retryAfter });
+      await limiter.fetch("https://guard/ai-hit?key=" + rateKey, { method: "POST" });
       const columnTypes = new Map(schema.map(x => [x.name, x.type]));
       const allowedColumns = new Set(schema.map(x => x.name));
       const businessKnowledge = Array.isArray(body.businessKnowledge) ? body.businessKnowledge.slice(0, 50).filter(x => x && typeof x.field === "string" && allowedColumns.has(x.field) && typeof x.meaning === "string").map(x => ({
