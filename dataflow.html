@@ -209,36 +209,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    <div class="toolbar"><button class="btn primary" id="autoModelBtn">Analyse datasets & build model</button><button class="btn" id="clearModelSources">Clear modelling workspace</button></div>
    <div id="multiModelOutput"><div class="empty">Your combined model and relationship suggestions will appear here.</div></div>
    <div class="toolbar" style="margin-top:12px"><button class="btn primary" data-goto="aggregation">Continue to Data Aggregation →</button></div>
-   <article class="panel" id="businessIntelligence" style="margin-top:14px">
-    <div class="panel-title"><h2>Business understanding & BI planning</h2><span class="pill good">Local analysis</span></div>
-    <p class="tiny muted">Describe the business context so DataFlow can translate technical fields into business questions, KPI candidates and a BI implementation plan. Suggestions are evidence-based starting points, not verified business facts.</p>
-    <div class="grid2">
-     <label class="field"><span>Business / organisation</span><input id="biBusiness" placeholder="e.g. Retail store, online marketplace"></label>
-     <label class="field"><span>Industry / domain</span><input id="biIndustry" placeholder="e.g. Retail, healthcare, education"></label>
-     <label class="field"><span>Main business objective</span><input id="biObjective" placeholder="e.g. Improve sales and customer retention"></label>
-     <label class="field"><span>Reporting audience</span><input id="biAudience" placeholder="e.g. Owner, sales manager, analyst"></label>
-    </div>
-    <label class="field" style="margin-top:8px"><span>Business rules and definitions (optional)</span><textarea id="biRules" rows="3" placeholder="Define what counts as revenue, a completed order, an active customer, returns, targets, fiscal year, etc. Do not include confidential personal information."></textarea></label>
-    <div class="toolbar"><button class="btn primary" id="biAnalyseBtn">Understand business & plan BI</button><button class="btn" id="biExportBtn" disabled>Download BI blueprint</button></div>
-    <div id="biOutput" class="empty">Add datasets, run modelling, then describe your business context to generate a business interpretation and BI plan.</div>
-    <section class="panel" id="biKnowledge" style="margin-top:12px;padding:14px">
-     <div class="panel-title"><h3>Reusable business knowledge</h3><span class="pill good">Saved in this browser</span></div>
-     <p class="tiny muted">Build your own approved business glossary and KPI library. DataFlow uses these definitions in later analyses on this browser. Export the library to back it up or import it on another device. No dataset rows are stored in this knowledge library.</p>
-     <div class="grid2">
-      <label class="field"><span>Dataset name (optional; leave blank for any dataset)</span><input id="biKnowledgeDataset" placeholder="e.g. sales.csv or blank for all"></label>
-      <label class="field"><span>Field / column name</span><input id="biKnowledgeField" placeholder="e.g. net_amount"></label>
-      <label class="field"><span>Business meaning</span><input id="biKnowledgeMeaning" placeholder="e.g. Net sales after approved discounts"></label>
-      <label class="field"><span>KPI name (optional)</span><input id="biKnowledgeKpi" placeholder="e.g. Net sales"></label>
-      <label class="field"><span>Aggregation</span><select id="biKnowledgeAggregation"><option value="">Glossary only</option><option value="sum">Sum</option><option value="average">Average</option><option value="count">Count rows</option><option value="distinct_count">Distinct count</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label>
-      <label class="field"><span>Business objective / decision</span><input id="biKnowledgeObjective" placeholder="e.g. Monitor monthly sales performance"></label>
-     </div>
-     <label class="field" style="margin-top:8px"><span>Approved definition and calculation rules</span><textarea id="biKnowledgeDefinition" rows="2" placeholder="Explain inclusions, exclusions, units, currency, status filters and how this should be interpreted."></textarea></label>
-     <div class="toolbar"><button class="btn primary" id="biKnowledgeSave">＋ Save approved definition</button><button class="btn" id="biKnowledgeExport">Export knowledge library</button><label class="btn" for="biKnowledgeImportFile">Import knowledge library</label><input id="biKnowledgeImportFile" type="file" accept=".json,application/json" hidden></div>
-     <div id="biKnowledgeStatus" class="tiny muted" aria-live="polite">No business definitions saved yet.</div>
-     <div id="biKnowledgeList" class="action-list"></div>
-    </section>
-    <div class="note" style="margin-top:10px"><b>Learning centre:</b> A KPI is a measurable result tied to a business objective. A metric is a measurement; a dimension is how you break it down (such as date, product or region). Grain describes what one row represents. A relationship connects records between tables. Confirm definitions with the business owner before publishing.</div>
-   </article>
+
    <div class="note">DataFlow automatically matches columns with the same name, ignoring spaces, underscores and punctuation, then checks value overlap and key uniqueness. Review and accept suggested relationships before export. Manual mapping is optional for differently named columns. DataFlow does not silently merge files or invent joins.</div>
   </article>
 
@@ -913,7 +884,7 @@ function assistantPlanText(plan){
  var clear=document.createElement("button");clear.className="btn";clear.textContent="Clear plan";clear.style.marginTop="10px";clear.addEventListener("click",function(){assistantPlan=null;assistantChangePreview=null;assistantResults=[];assistantPlanText(null);$("assistantResults").innerHTML="";$("assistantStatus").textContent="Ready for a new request"});host.appendChild(clear);
 }
 function renderAssistant(){renderAssistantChat();assistantPlanText(assistantPlan);if(!state.headers.length)$("assistantStatus").textContent="Import a dataset first";else $("assistantStatus").textContent="Dataset ready · "+fmt(state.rows.length)+" rows"}
-$("assistantForm").addEventListener("submit",async function(event){event.preventDefault();var prompt=$("assistantPrompt").value.trim();if(!prompt)return;if(!requireData())return;assistantAddMessage("user",prompt);$("assistantPrompt").value="";$("assistantSend").disabled=true;$("assistantStatus").textContent="Understanding your goal…";assistantPlan=null;assistantChangePreview=null;assistantResults=[];assistantPlanText(null);$("assistantResults").innerHTML="";try{var response=await fetch("https://dhruvg1016-crypto-port.1016.workers.dev/api/data-assistant",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,conversation:assistantMessages.slice(-8),schema:assistantSchema(),rowCount:state.rows.length,stage:$("assistantStage").value,profile:assistantQualityProfile(),businessKnowledge:window.dataflowBusinessKnowledge?window.dataflowBusinessKnowledge.forColumns(state.headers):[]})});var payload=await response.json().catch(function(){return {error:"The AI service returned an unreadable response."}});if(!response.ok)throw Error(payload.error||"The AI assistant is unavailable.");if(!payload.plan||!Array.isArray(payload.plan.tasks)||!Array.isArray(payload.plan.questions)||!Array.isArray(payload.plan.changes))throw Error("The AI returned an incomplete plan. Please try describing your goal differently.");assistantPlan=payload.plan;assistantAddMessage("assistant",assistantPlan.reply||"I've reviewed your request. Please check the plan below.");assistantPlanText(assistantPlan);$("assistantStatus").textContent=assistantPlan.questions.length?"Needs clarification":"Plan ready to review"}catch(error){assistantAddMessage("assistant",error.message||"I couldn't understand that request. Please try again.");$("assistantStatus").textContent="Could not build plan"}finally{$("assistantSend").disabled=false;$("assistantPrompt").focus()}});
+$("assistantForm").addEventListener("submit",async function(event){event.preventDefault();var prompt=$("assistantPrompt").value.trim();if(!prompt)return;if(!requireData())return;assistantAddMessage("user",prompt);$("assistantPrompt").value="";$("assistantSend").disabled=true;$("assistantStatus").textContent="Understanding your goal…";assistantPlan=null;assistantChangePreview=null;assistantResults=[];assistantPlanText(null);$("assistantResults").innerHTML="";try{var response=await fetch("https://dhruvg1016-crypto-port.1016.workers.dev/api/data-assistant",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,conversation:assistantMessages.slice(-8),schema:assistantSchema(),rowCount:state.rows.length,stage:$("assistantStage").value,profile:assistantQualityProfile()})});var payload=await response.json().catch(function(){return {error:"The AI service returned an unreadable response."}});if(!response.ok)throw Error(payload.error||"The AI assistant is unavailable.");if(!payload.plan||!Array.isArray(payload.plan.tasks)||!Array.isArray(payload.plan.questions)||!Array.isArray(payload.plan.changes))throw Error("The AI returned an incomplete plan. Please try describing your goal differently.");assistantPlan=payload.plan;assistantAddMessage("assistant",assistantPlan.reply||"I've reviewed your request. Please check the plan below.");assistantPlanText(assistantPlan);$("assistantStatus").textContent=assistantPlan.questions.length?"Needs clarification":"Plan ready to review"}catch(error){assistantAddMessage("assistant",error.message||"I couldn't understand that request. Please try again.");$("assistantStatus").textContent="Could not build plan"}finally{$("assistantSend").disabled=false;$("assistantPrompt").focus()}});
 document.querySelectorAll("[data-ai-stage]").forEach(function(button){button.addEventListener("click",function(){$("assistantStage").value=button.getAttribute("data-ai-stage")||"overall"})});
 $("assistantCheckConnection").addEventListener("click",async function(){var status=$("assistantConnectionStatus");status.textContent="Checking…";try{var r=await fetch("https://dhruvg1016-crypto-port.1016.workers.dev/api/data-assistant/status",{method:"GET",credentials:"omit"});var d=await r.json().catch(function(){return {}});if(!r.ok)throw Error(d.error||"Worker rejected this website origin.");status.textContent=d.configured?"AI service connected · "+d.model:"Worker online, but OPENAI_API_KEY is not configured.";status.style.color=d.configured?"var(--green)":"var(--amber)"}catch(e){status.textContent=e.message||"Could not reach the AI service.";status.style.color="var(--red)"}});
 $("assistantPrompt").addEventListener("keydown",function(event){if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("assistantForm").requestSubmit()}});
@@ -1221,121 +1192,6 @@ function academyRender(topic){
 }
 document.querySelectorAll("[data-academy-topic]").forEach(function(el){el.addEventListener("click",function(){academyRender(el.getAttribute("data-academy-topic"))})});
 academyRender("cleaning");
-var biLastBlueprint=null;
-var biKnowledgeKey="dataflow-business-knowledge-v1";
-var biKnowledge={format:"dataflow-business-knowledge",version:1,definitions:[]};
-function biNormKey(v){return String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"")}
-function biLoadKnowledge(){
- try{var raw=localStorage.getItem(biKnowledgeKey);if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.format==="dataflow-business-knowledge"&&parsed.version===1&&Array.isArray(parsed.definitions))biKnowledge=parsed}}catch(e){biKnowledge={format:"dataflow-business-knowledge",version:1,definitions:[]}}
-}
-function biPersistKnowledge(){
- try{localStorage.setItem(biKnowledgeKey,JSON.stringify(biKnowledge));$("biKnowledgeStatus").textContent=biKnowledge.definitions.length+" approved definition(s) saved in this browser."}
- catch(e){$("biKnowledgeStatus").textContent="Browser storage is unavailable or full. Export the library to keep a copy."}
-}
-function biKnowledgeMatches(dataset,field){
- var d=biNormKey(dataset),f=biNormKey(field);
- return biKnowledge.definitions.filter(function(x){return biNormKey(x.field)===f&&(!x.dataset||biNormKey(x.dataset)===d)});
-}
-function biRenderKnowledge(){
- var host=$("biKnowledgeList");if(!host)return;host.innerHTML="";
- if(!biKnowledge.definitions.length){host.textContent="Your approved definitions will appear here.";return}
- biKnowledge.definitions.forEach(function(x,index){
-  var item=document.createElement("div");item.className="action";
-  var left=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small"),remove=document.createElement("button");
-  b.textContent=(x.kpiName||x.meaning||x.field)+" · "+x.field;
-  small.textContent=(x.dataset||"Any dataset")+" · "+(x.aggregation||"Glossary definition")+" · Approved by you";
-  left.appendChild(b);left.appendChild(small);remove.className="btn";remove.textContent="Remove";remove.addEventListener("click",function(){biKnowledge.definitions.splice(index,1);biPersistKnowledge();biRenderKnowledge()});
-  item.appendChild(left);item.appendChild(remove);host.appendChild(item);
- });
-}
-function biSaveKnowledgeEntry(){
- var field=$("biKnowledgeField").value.trim(),meaning=$("biKnowledgeMeaning").value.trim(),kpiName=$("biKnowledgeKpi").value.trim(),aggregation=$("biKnowledgeAggregation").value;
- if(!field||!meaning){toast("Enter a field name and its business meaning.");return}
- if(kpiName&&!aggregation){toast("Choose an aggregation for a KPI, or leave the KPI name blank for a glossary-only definition.");return}
- var entry={dataset:$("biKnowledgeDataset").value.trim(),field:field,meaning:meaning,kpiName:kpiName,aggregation:aggregation,objective:$("biKnowledgeObjective").value.trim(),definition:$("biKnowledgeDefinition").value.trim(),approved:true,approvedAt:new Date().toISOString()};
- var match=biKnowledge.definitions.findIndex(function(x){return biNormKey(x.field)===biNormKey(field)&&biNormKey(x.dataset)===biNormKey(entry.dataset)});
- if(match>=0)biKnowledge.definitions[match]=entry;else biKnowledge.definitions.push(entry);
- biPersistKnowledge();biRenderKnowledge();toast("Approved business definition saved for future analyses.");
-}
-function biValidateKnowledge(data){
- if(!data||data.format!=="dataflow-business-knowledge"||data.version!==1||!Array.isArray(data.definitions)||data.definitions.length>2000)throw Error("This is not a supported DataFlow business knowledge file.");
- var allowed=["","sum","average","count","distinct_count","min","max"];
- var defs=data.definitions.map(function(x){
-  if(!x||typeof x.field!=="string"||!x.field.trim()||typeof x.meaning!=="string"||!x.meaning.trim()||!allowed.includes(x.aggregation||""))throw Error("A definition has invalid field, meaning or aggregation.");
-  return {dataset:typeof x.dataset==="string"?x.dataset:"",field:x.field.trim(),meaning:x.meaning.trim(),kpiName:typeof x.kpiName==="string"?x.kpiName:"",aggregation:x.aggregation||"",objective:typeof x.objective==="string"?x.objective:"",definition:typeof x.definition==="string"?x.definition:"",approved:true,approvedAt:typeof x.approvedAt==="string"?x.approvedAt:new Date().toISOString()};
- });
- return {format:"dataflow-business-knowledge",version:1,definitions:defs};
-}
-function biExportKnowledge(){
- download("dataflow-business-knowledge.json",new Blob([JSON.stringify(biKnowledge,null,2)],{type:"application/json"}));
-}
-function biImportKnowledge(file){
- if(!file)return;if(file.size>2*1024*1024){toast("Knowledge files must be smaller than 2 MB.");return}
- var reader=new FileReader();reader.onload=function(){try{var imported=biValidateKnowledge(JSON.parse(String(reader.result)));var merged=biKnowledge.definitions.slice();imported.definitions.forEach(function(entry){var i=merged.findIndex(function(x){return biNormKey(x.field)===biNormKey(entry.field)&&biNormKey(x.dataset)===biNormKey(entry.dataset)});if(i>=0)merged[i]=entry;else merged.push(entry)});biKnowledge=biValidateKnowledge({format:"dataflow-business-knowledge",version:1,definitions:merged});biPersistKnowledge();biRenderKnowledge();toast("Business knowledge imported and merged.")}catch(e){toast(e.message||"Could not import knowledge library.")}};reader.onerror=function(){toast("Could not read the knowledge file.")};reader.readAsText(file);
-}
-biLoadKnowledge();
-window.dataflowBusinessKnowledge={forColumns:function(names){var allowed=new Set((names||[]).map(biNormKey));return biKnowledge.definitions.filter(function(x){return allowed.has(biNormKey(x.field))}).slice(0,50).map(function(x){return {dataset:x.dataset,field:x.field,meaning:x.meaning,kpiName:x.kpiName,aggregation:x.aggregation,definition:x.definition,objective:x.objective}})}};
-
-function biSafeNumber(v){if(v===null||v===undefined||String(v).trim()==="")return null;var n=Number(String(v).replace(/[$,£€₹% ]/g,""));return Number.isFinite(n)?n:null}
-function biClassify(name){
- var n=String(name).toLowerCase().replace(/[^a-z0-9]+/g," ");
- if(/revenue|sales|amount|price|cost|profit|margin|value|total|tax|discount|quantity|qty|units/.test(n))return "Potential business measure";
- if(/date|time|month|year|day|created|updated/.test(n))return "Time dimension";
- if(/customer|client|member|buyer/.test(n))return "Customer dimension";
- if(/product|item|sku|category|brand/.test(n))return "Product dimension";
- if(/region|country|city|state|store|location|territory/.test(n))return "Geography dimension";
- if(/order|invoice|transaction|payment|shipment/.test(n))return "Transaction identifier / process field";
- if(/id|key|code|number|no$/.test(n))return "Possible identifier";
- return "Unclassified business field";
-}
-function biAnalyse(){
- if(!modelSources.length){toast("Add datasets to the modelling workspace first.");return}
- var profiles=modelSources.map(imProfile),business=$("biBusiness").value.trim(),industry=$("biIndustry").value.trim(),objective=$("biObjective").value.trim(),audience=$("biAudience").value.trim(),rules=$("biRules").value.trim();
- var fields=[],kpis=[],questions=[],caveats=[];
- modelSources.forEach(function(source,idx){
-  var profile=profiles[idx],dateCols=profile.columns.filter(function(c){return c.type==="Date"}),numeric=profile.columns.filter(function(c){return c.type==="Numeric"}),dims=profile.columns.filter(function(c){return c.type!=="Numeric"&&c.type!=="Date"});
-  profile.columns.forEach(function(c){fields.push({dataset:source.name,field:c.name,detectedType:c.type,businessInterpretation:biClassify(c.name),confidence:"heuristic — confirm with a domain expert"})});
-  numeric.forEach(function(c){
-   var name=c.name,low=name.toLowerCase(),agg=/price|rate|average|avg|margin|percent|pct/.test(low)?"average":"sum";
-   var metric=/revenue|sales|amount|total/.test(low)?"Potential sales / value KPI":/profit|margin/.test(low)?"Potential profitability KPI":/cost|expense/.test(low)?"Potential cost KPI":/quantity|qty|units/.test(low)?"Potential volume KPI":"Candidate numeric metric";
-   kpis.push({dataset:source.name,metric:name,calculation:agg,interpretation:metric,definition:"Confirm currency, units, status filters, returns, tax and aggregation rules before use.",status:"candidate — not business-validated"});
-   if(dims.length)questions.push({dataset:source.name,question:"How does "+name+" vary by "+dims[0].name+"?",businessPurpose:"Compare performance across a business segment.",requiredFields:[name,dims[0].name]});
-   if(dateCols.length)questions.push({dataset:source.name,question:"What is the trend in "+name+" over "+dateCols[0].name+"?",businessPurpose:"Identify trends and seasonality.",requiredFields:[name,dateCols[0].name]});
-  });
-  if(!numeric.length)caveats.push(source.name+": no numeric columns confidently detected; confirm whether numeric values are stored as text or require a custom metric.");
-  if(!dateCols.length)caveats.push(source.name+": no date field detected; time-series reporting may require a date field.");
-  if(!profile.keys.length)caveats.push(source.name+": no high-confidence candidate key detected; grain and deduplication need review.");
-  if(!dims.length)caveats.push(source.name+": no categorical dimension confidently detected.");
- });
- if(!kpis.length)caveats.push("No numeric KPI candidates detected. Define a business metric manually after checking field types and source meaning.");
- if(!objective)caveats.push("Business objective not provided. KPI prioritisation cannot be aligned to a specific decision.");
- if(!rules)caveats.push("No business rules supplied. Revenue, order status, cancellations, returns and fiscal-period definitions remain unknown.");
- var uniqQuestions=[];questions.forEach(function(q){if(!uniqQuestions.some(function(x){return x.question===q.question&&x.dataset===q.dataset}))uniqQuestions.push(q)});
- var approvedDefinitions=biKnowledge.definitions.map(function(x){return Object.assign({},x)});
- fields.forEach(function(field){var matches=biKnowledgeMatches(field.dataset,field.field);if(matches.length){var approved=matches[matches.length-1];field.businessInterpretation=approved.meaning;field.approvedDefinition=true;field.approvedMeaning=approved.meaning;field.confidence="user-approved semantic definition"}})
- var approvedKpis=approvedDefinitions.filter(function(x){return x.kpiName&&x.aggregation&&(!x.dataset||modelSources.some(function(source){return biNormKey(source.name)===biNormKey(x.dataset)}))}).map(function(x){return {dataset:x.dataset||"*",metric:x.field,kpiName:x.kpiName,calculation:x.aggregation,interpretation:x.meaning,definition:x.definition||"User-approved definition.",objective:x.objective||null,status:"user-approved — validate against source data",approved:true}});
- var blueprint={format:"dataflow-business-intelligence-blueprint",version:2,generatedAt:new Date().toISOString(),semanticKnowledge:{format:biKnowledge.format,version:biKnowledge.version,definitions:approvedDefinitions},approvedKpis:approvedKpis,businessContext:{business:business||null,industry:industry||null,objective:objective||null,audience:audience||null,businessRules:rules||null},datasetSummary:profiles.map(function(p){return {dataset:p.name,rows:p.rows,columns:p.columns.length,candidateKeys:p.keys.map(function(k){return k.columns}),suggestedTableRole:p.role,grain:"One source row per input record — confirm against the business process."}}),fieldDictionary:fields,kpiCandidates:kpis,businessQuestions:uniqQuestions,biImplementationPlan:["Confirm business definitions and KPI formulas with stakeholders.","Validate source grain, keys, duplicates, missing values and join behaviour.","Review model relationships and filter direction before building reports.","Build measures using approved definitions; do not sum ratios or unit prices without checking their meaning.","Create overview, trend, segment and detail report pages based on the audience's decisions.","Reconcile totals against trusted operational or finance reports before publication."],learningNotes:{metric:"A metric is a measurable value; a KPI is a metric tied to an objective and target.",dimension:"A dimension is a descriptive lens such as date, product, customer or region.",grain:"Grain states exactly what one row represents; establish it before defining relationships.",measure:"Additive measures can often be summed; ratios, rates and unit prices usually need weighted or context-aware calculations.",relationship:"Validate key uniqueness, orphan rows, filter direction and row multiplication before trusting joined totals."},caveats:caveats,limitations:["Interpretations are generated from column names, inferred types and supplied context; they are not proof of business meaning.","No external AI or model service receives dataset rows through this local BI planner.","No dashboard file or live database connection is generated."]};
- biLastBlueprint=blueprint;
- var host=$("biOutput");host.innerHTML="";
- function heading(t){var h=document.createElement("h3");h.textContent=t;h.style.marginTop="14px";host.appendChild(h)}
- function para(t){var p=document.createElement("p");p.className="tiny muted";p.textContent=t;host.appendChild(p)}
- heading("Business interpretation");para((business||"Your organisation")+" · "+(industry||"Industry not specified")+" · Objective: "+(objective||"Not specified")+" · Audience: "+(audience||"Not specified"));
- heading("Dataset understanding");profiles.forEach(function(p){para(p.name+": "+p.rows+" rows, "+p.columns.length+" fields. Suggested role: "+p.role.replace(/_/g," ")+". Grain assumption: one input row. Validate this with the process owner.")});
- heading("Field dictionary");fields.forEach(function(f){para(f.dataset+" · "+f.field+" ("+f.detectedType+"): "+f.businessInterpretation+" — "+f.confidence+".")});
- heading("Approved business KPIs");if(!approvedKpis.length)para("No user-approved KPI definitions saved. Add them in Reusable business knowledge.");approvedKpis.forEach(function(k){para(k.dataset+" · "+k.kpiName+" = "+k.calculation+"("+k.metric+") — "+k.interpretation+".")});
- heading("KPI candidates");if(!kpis.length)para("No safe KPI candidates were identified.");kpis.forEach(function(k){para(k.dataset+" · "+k.metric+" — "+k.interpretation+". Suggested aggregation: "+k.calculation+". "+k.definition)});
- heading("Business questions to investigate");if(!uniqQuestions.length)para("Add numeric measures and descriptive dimensions to generate question suggestions.");uniqQuestions.slice(0,30).forEach(function(q){para(q.dataset+" · "+q.question+" — "+q.businessPurpose)});
- heading("Recommended BI implementation");blueprint.biImplementationPlan.forEach(function(x){para("• "+x)});
- heading("Review before trusting results");if(!caveats.length)para("No automatic caveats were raised; this does not replace stakeholder validation.");caveats.forEach(function(x){para("• "+x)});
- $("biExportBtn").disabled=false;
- toast("Business interpretation and BI blueprint created. Review all suggested definitions.");
-}
-$("biKnowledgeSave").addEventListener("click",biSaveKnowledgeEntry);
-$("biKnowledgeExport").addEventListener("click",biExportKnowledge);
-$("biKnowledgeImportFile").addEventListener("change",function(){biImportKnowledge(this.files&&this.files[0]);this.value=""});
-biRenderKnowledge();
-$("biAnalyseBtn").addEventListener("click",biAnalyse);
-$("biExportBtn").addEventListener("click",function(){if(!biLastBlueprint){toast("Generate the BI blueprint first.");return}download("dataflow-business-intelligence-blueprint.json",new Blob([JSON.stringify(biLastBlueprint,null,2)],{type:"application/json"}));toast("BI blueprint downloaded.")});
 function imAnalyse(){
  if(!modelWorkspace){toast("The modelling workspace is unavailable.");return}
  modelSources=modelWorkspace.getSources();modelCommonColumns=modelWorkspace.getCommonColumns();
