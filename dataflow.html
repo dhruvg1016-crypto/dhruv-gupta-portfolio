@@ -113,6 +113,17 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
     <div id="validationResults" class="tiny muted" style="margin-top:10px">Validation results will appear here.</div>
    </details>
   </article>
+  <article class="panel" id="guidedCleaning" style="margin-bottom:14px">
+   <div class="panel-title"><div><h2>Guided cleaning</h2><p class="tiny muted" style="margin:4px 0 0">Choose an issue to see a simple treatment and preview before changing your data.</p></div><span class="pill">Step by step</span></div>
+   <div class="formrow">
+    <select class="field" id="guidedIssue" aria-label="Choose a data issue">
+     <option value="trim">Extra spaces</option><option value="markers">NULL / N/A markers</option><option value="duplicates">Exact duplicate rows</option><option value="missing">Blank or missing cells</option><option value="types">Values with different formats</option>
+    </select>
+    <button class="btn primary" id="guidedPreviewBtn">Show preview</button>
+   </div>
+   <div id="guidedPreview" class="tiny muted" style="margin-top:12px">Choose an issue and select “Show preview”. No data changes until you apply a treatment.</div>
+   <div class="formrow" style="margin-top:10px"><button class="btn primary" id="guidedApplyBtn" disabled>Apply this treatment</button></div>
+  </article>
   <div class="grid2">
    <article class="panel"><div class="panel-title"><h2>Cleaning actions</h2><span class="pill">Safe, reversible</span></div><div class="action-list">
     <div class="action"><div><b>Trim extra spaces</b><small>Remove spaces before and after text values.</small></div><button class="btn" data-action="trim">Apply</button></div>
@@ -264,6 +275,49 @@ function applyAutoClean(){
 $("autoScanBtn").addEventListener("click",function(){if(!requireData())return;renderAutoCleanPlan();toast("Dataset scan complete. Review the proposed fixes.")});
 $("autoApplyBtn").addEventListener("click",applyAutoClean);
 $("autoDedupeCheck").addEventListener("change",renderAutoCleanPlan);
+function renderGuidedCleaning(){
+ var host=$("guidedPreview"),apply=$("guidedApplyBtn"),issue=$("guidedIssue").value;
+ if(!host||!apply)return;
+ apply.disabled=true;
+ if(!state.headers.length){host.textContent="Import a dataset first.";return}
+ var count=0,samples=[],description="",treatment="",safe=true;
+ if(issue==="trim"||issue==="markers"){
+  state.rows.forEach(function(row,i){state.headers.forEach(function(h){var v=row[h];if(typeof v!=="string")return;var next=v.trim();if(issue==="markers"&&next!==""&&["null","(null)","n/a","#n/a"].includes(next.toLowerCase()))next="";else if(issue==="markers")return;if(next!==v){count++;if(samples.length<5)samples.push([i+1,h,v,next])}})});
+  description=issue==="trim"?"Remove spaces at the start and end of text cells.":"Convert common text markers (NULL, (NULL), N/A and #N/A) to blank cells.";
+  treatment=issue==="trim"?"trim":"markers";
+ }else if(issue==="duplicates"){
+  var seen=new Set();state.rows.forEach(function(row){var key=JSON.stringify(state.headers.map(function(h){return isMissing(row[h])?"":row[h]}));if(seen.has(key))count++;else seen.add(key)});
+  description="Keep the first copy of each row that matches across every column. This can remove legitimate repeated events, so review before applying.";treatment="duplicates";safe=false;
+ }else if(issue==="missing"){
+  count=state.rows.reduce(function(n,row){return n+state.headers.filter(function(h){return isMissing(row[h])}).length},0);
+  description="Missing cells need context. Choose a column and an appropriate treatment (such as median for numeric data or mode for categories) in the existing Fill missing values action.";treatment="none";
+ }else{
+  var plan=buildAutoCleanPlan();count=plan.outliers+plan.mixedDates;
+  description="These are advisory findings, not confirmed errors. Check the source and business meaning before standardizing values.";treatment="none";
+ }
+ host.innerHTML="";
+ var p=document.createElement("p");p.textContent=fmt(count)+" "+(issue==="duplicates"?"duplicate rows":issue==="missing"?"missing cells":issue==="types"?"potential format issues":"cells")+" found. "+description;host.appendChild(p);
+ if(samples.length){
+  var table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr"),body=document.createElement("tbody");
+  ["Row","Column","Before","After"].forEach(function(x){var th=document.createElement("th");th.textContent=x;hr.appendChild(th)});head.appendChild(hr);table.appendChild(head);
+  samples.forEach(function(item){var tr=document.createElement("tr");item.forEach(function(x){var td=document.createElement("td");td.textContent=String(x);tr.appendChild(td)});body.appendChild(tr)});table.appendChild(body);host.appendChild(table);
+ }else{var note=document.createElement("p");note.className="tiny muted";note.textContent=issue==="duplicates"?"No duplicate rows detected.":issue==="missing"?"No missing cells detected.":issue==="types"?"No advisory format findings detected.":"No values need this treatment.";host.appendChild(note)}
+ apply.dataset.treatment=treatment;apply.dataset.count=String(count);apply.disabled=!count||treatment==="none";
+}
+function applyGuidedCleaning(){
+ if(!requireData())return;
+ var action=$("guidedApplyBtn").dataset.treatment,count=Number($("guidedApplyBtn").dataset.count)||0;
+ if(!count||!action)return;
+ var before=snapshot(),rows=state.rows,changed=0,detail="";
+ if(action==="trim"){rows=rows.map(function(row){var x=Object.assign({},row);state.headers.forEach(function(h){if(typeof x[h]==="string"){var v=x[h].trim();if(v!==x[h])changed++;x[h]=v}});return x});detail=changed+" text values trimmed"}
+ else if(action==="markers"){rows=rows.map(function(row){var x=Object.assign({},row);state.headers.forEach(function(h){var v=x[h];if(typeof v==="string"&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase())){x[h]="";changed++}});return x});detail=changed+" missing markers normalized"}
+ else if(action==="duplicates"){var seen=new Set();rows=rows.filter(function(row){var key=JSON.stringify(state.headers.map(function(h){return isMissing(row[h])?"":row[h]}));if(seen.has(key)){changed++;return false}seen.add(key);return true});detail=changed+" exact duplicate rows removed";if(!confirm("Remove "+changed+" exact duplicate rows? The first copy will be kept. This can be undone."))return}
+ if(!changed){toast("No changes are needed.");return}
+ state.rows=rows;commit("Guided cleaning",detail,before);renderGuidedCleaning();
+}
+$("guidedPreviewBtn").addEventListener("click",function(){if(!requireData())return;renderGuidedCleaning()});
+$("guidedIssue").addEventListener("change",function(){renderGuidedCleaning()});
+$("guidedApplyBtn").addEventListener("click",applyGuidedCleaning);
 function populateTransformColumns(){var select=$("transformColumn");if(!select)return;var current=select.value;select.innerHTML="<option value=''>Choose column</option>";state.headers.forEach(function(h){var option=document.createElement("option");option.value=h;option.textContent=h;select.appendChild(option)});if(state.headers.includes(current))select.value=current}
 function updateTransformControls(){var action=$("transformAction").value,needsValue=["rename","replace"].includes(action);$("transformValue").style.display=needsValue?"":"none";$("transformFind").style.display=action==="replace"?"":"none";$("transformValue").placeholder=action==="rename"?"Enter new column name":"Enter replacement value";$("transformHelp").textContent=({rename:"Give the selected column a clearer name.",lower:"Convert text in this column to lowercase.",upper:"Convert text in this column to uppercase.",title:"Capitalize the first letter of each word.",replace:"Replace one exact value throughout this column.",remove:"Remove this column from the working dataset. This can be undone."})[action]}
 function applySimpleTransform(){if(!requireData())return;var column=$("transformColumn").value,action=$("transformAction").value,value=$("transformValue").value,find=$("transformFind").value;if(!column||!state.headers.includes(column)){toast("Choose a column first.");return}var before=snapshot(),detail="",newName=value.trim();if(action==="rename"){if(!newName){toast("Enter a new column name.");return}if(newName!==column&&state.headers.includes(newName)){toast("A column with that name already exists.");return}if(newName===column){toast("The column already has that name.");return}state.rows.forEach(function(row){row[newName]=row[column];delete row[column]});state.headers[state.headers.indexOf(column)]=newName;detail=column+" renamed to "+newName}
