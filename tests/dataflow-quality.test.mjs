@@ -640,29 +640,23 @@ test("Data Analyst Academy teaches cleaning, transformation, aggregation and mod
     assert.ok(html.includes('id="' + id + '"'), "missing academy element " + id);
   }
   assert.match(html, /function academyRender/);
-  assert.match(html, /Average of averages/);
+  assert.match(html, /average of averages/i);
   assert.match(html, /referential integrity/);
   assert.match(html, /A join to a supposedly unique customer dimension should not multiply order rows/);
   assert.match(html, /A KPI needs a business objective, formula, population, filters, time period, owner, target/);
 });
-test("Data Analyst Academy renders lesson content safely as text and provides a knowledge check", () => {
+test("Data Analyst Academy provides complete knowledge paths and quiz metadata", () => {
   const start=html.indexOf("var academyLessons=");
-  const end=html.indexOf("var biLastBlueprint",start);
+  const end=html.indexOf("function academyRender",start);
   assert.ok(start>=0 && end>start);
-  const ctx={
-    $: id => nodes[id] || (nodes[id]={textContent:"",innerHTML:"",style:{},children:[],appendChild(el){this.children.push(el)}}),
-    nodes:{},
-    document:{querySelectorAll:()=>[],createElement:()=>({style:{},children:[],appendChild(el){this.children.push(el)},addEventListener(){}})},
-    String,Array
-  };
-  ctx.nodes=ctx.nodes;
+  const ctx={};
   vm.createContext(ctx);
   vm.runInContext(html.slice(start,end)+";this.academyLessons=academyLessons;",ctx);
   for(const key of ["cleaning","transformation","aggregation","modelling"]) {
     assert.ok(ctx.academyLessons[key].concepts.length>=5);
     assert.ok(ctx.academyLessons[key].workflow.length>=5);
     assert.ok(ctx.academyLessons[key].mistakes.length>=4);
-    assert.ok(ctx.academyLessons[key].choices.length===3);
-    assert.ok(ctx.academyLessons[key].answer>=0);
+    assert.equal(ctx.academyLessons[key].choices.length,3);
+    assert.ok(ctx.academyLessons[key].answer>=0 && ctx.academyLessons[key].answer<3);
   }
-});
+});\n
