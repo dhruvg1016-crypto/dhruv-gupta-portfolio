@@ -67,12 +67,11 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    <button data-view="cleaning"><span class="ico">✧</span>Cleaning & Transformation</button>
    <button data-view="aggregation"><span class="ico">▤</span>Data aggregation</button>
    <button data-view="model"><span class="ico">◇</span>Data modelling</button>
-   <button data-view="sql"><span class="ico">⌘</span>SQL workspace</button>
   </div>
   <div class="nav-group"><div class="nav-caption">Learn & improve</div><button data-view="academy"><span class="ico">▣</span>Data Analyst Academy</button></div>
   <div class="nav-group"><div class="nav-caption">Check & finish</div>
    <button data-view="quality"><span class="ico">◉</span>Quality check</button>
-   <button data-view="history"><span class="ico">◷</span>History & export</button>
+   <button data-view="history"><span class="ico">◷</span>Data export</button>
   </div>
  </nav></div>
  <div class="sidebar-foot"><div class="privacy"><b>● Private by default</b>Your dataset rows stay in this browser. When you use the AI assistant, only your prompt, recent chat, column names/types, aggregate quality counts and matching saved business definitions are sent to its secure service; source rows and cell values stay in this browser.</div><a class="back" href="index.html">← Back to Project Portal</a></div>
@@ -439,25 +438,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
  </section>
 
 
-  <section class="view" id="sql">
-  <div class="welcome"><div><div class="eyebrow">STEP 05 · QUERY & CONNECT</div><h1 class="heading">Work with SQL.</h1><p class="sub">Query prepared datasets or open an existing SQLite database. SQL runs locally in this browser; source files are not uploaded.</p></div><div class="welcome-actions"><span class="pill good">Local & read-only</span></div></div>
-  <article class="panel">
-   <div class="panel-title"><h2>Choose your data source</h2><span class="pill" id="sqlStatus">No database loaded</span></div>
-   <p class="tiny muted">Build a temporary SQLite database from your current prepared dataset and modelling workspace, or open a .db / .sqlite file from your device.</p>
-   <div class="toolbar"><button class="btn primary" id="sqlBuildDb">Build from DataFlow datasets</button><label class="btn" for="sqlFileInput">Open SQLite database</label><input id="sqlFileInput" type="file" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3" hidden><button class="btn" id="sqlDownloadDb" disabled>Download SQLite database</button></div>
-   <div id="sqlTables" class="tiny muted">Load a database to list its tables.</div>
-  </article>
-  <article class="panel" style="margin-top:13px">
-   <div class="panel-title"><h2>SQL query editor</h2><span class="pill">SELECT only</span></div>
-   <textarea class="field" id="sqlEditor" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" style="display:block;width:100%;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace" aria-label="SQL query">SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';</textarea>
-   <div class="toolbar"><div class="formrow"><button class="btn" id="sqlExample">Show example query</button><button class="btn" id="sqlClear">Clear</button></div><div class="formrow"><button class="btn primary" id="sqlRun">Run query</button><button class="btn" id="sqlExportCsv" disabled>Export results CSV</button></div></div>
-   <div class="note">For safety, the workspace accepts one read-only SELECT or WITH query at a time. INSERT, UPDATE, DELETE, schema changes and multiple statements are blocked. Results are capped at 5,000 displayed rows.</div>
-   <div id="sqlOutput" class="empty" aria-live="polite">Load a database, then run a query. Example: SELECT * FROM your_table LIMIT 100;</div>
-  </article>
-  <div class="note">SQLite files and query results remain on your device. This is local database access, not a live connection to a remote production database.</div>
- </section>
-
- <section class="view" id="quality">
+  <section class="view" id="quality">
   <div class="welcome"><div><div class="eyebrow">STEP 02 · DATA QUALITY</div><h1 class="heading">Know what needs attention.</h1><p class="sub">A live profile of completeness, uniqueness and field-level patterns. Scores describe the current dataset, not business accuracy.</p></div><div class="welcome-actions"><button class="btn" id="refreshQuality">↻ Refresh checks</button><button class="btn primary" data-export="report">Download quality report</button></div></div>
   <div class="metrics"><article class="metric"><div class="label">Quality score</div><strong id="qScore">—</strong><small>Combined profile indicator</small></article><article class="metric"><div class="label">Duplicate rows</div><strong id="qDuplicates">—</strong><small>Exact full-row matches</small></article><article class="metric"><div class="label">Missing cells</div><strong id="qMissing">—</strong><small>Blank or null values</small></article><article class="metric"><div class="label">Columns profiled</div><strong id="qColumns">—</strong><small>Detected fields</small></article></div>
   <div class="grid2"><article class="panel"><div class="panel-title"><h2>Quality dimensions</h2><span class="tiny muted">Current dataset</span></div><div id="qualityBars" class="quality-list" aria-live="polite"><div class="empty">Import a dataset to run checks.</div></div></article><article class="panel"><div class="panel-title"><h2>Column profile & validation</h2></div><div id="qualityColumns" class="empty">Column-level results will appear here.</div></article></div>
@@ -499,6 +480,22 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 
  <section class="view" id="history">
   <div class="welcome"><div><div class="eyebrow">STEP 05 · REVIEW & EXPORT</div><h1 class="heading">Your work, traceable.</h1><p class="sub">Review changes made in this session, undo or redo them, then export the prepared dataset.</p></div></div>
+  <article class="panel" id="sqlWorkspacePanel" style="margin-bottom:13px">
+   <div class="panel-title"><div><h2>SQL data extraction workspace</h2><p class="tiny muted" style="margin:4px 0 0">Upload a CSV, Excel or JSON file, query your prepared DataFlow datasets, or open a SQLite database.</p></div><span class="pill good" id="sqlStatus">No database loaded</span></div>
+   <div class="toolbar">
+    <label class="btn primary" for="sqlDataUpload">Upload CSV / Excel / JSON</label><input id="sqlDataUpload" type="file" accept=".csv,.xlsx,.xls,.json,text/csv,application/json" hidden>
+    <button class="btn" id="sqlBuildDb">Build / refresh from DataFlow</button>
+    <label class="btn" for="sqlFileInput">Open SQLite database</label><input id="sqlFileInput" type="file" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3" hidden>
+    <button class="btn" id="sqlDownloadDb" disabled>Download SQLite</button>
+   </div>
+   <div id="sqlTables" class="tiny muted" style="margin:8px 0">Upload a file or build a database from your current DataFlow datasets.</div>
+   <div class="panel-title" style="margin-top:14px"><h3>SQL query editor</h3><span class="pill">Read-only · SELECT / WITH</span></div>
+   <textarea class="field" id="sqlEditor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" style="display:block;width:100%;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace" aria-label="SQL query">SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';</textarea>
+   <div class="toolbar"><div class="formrow"><button class="btn" id="sqlExample">Example query</button><button class="btn" id="sqlClear">Clear</button></div><div class="formrow"><button class="btn primary" id="sqlRun">Run query</button><button class="btn" id="sqlExportCsv" disabled>Export results CSV</button><button class="btn" id="sqlSendToCleaning" disabled>Send results to Cleaning & Transformation →</button></div></div>
+   <div class="note">Uploaded files and DataFlow datasets are loaded into a temporary SQLite database in this browser. The query editor is read-only and results are limited to 5,000 rows for preview and transfer. The original source file is not changed.</div>
+   <div id="sqlOutput" class="empty" aria-live="polite">Load a data source, then run a query. Example: SELECT * FROM your_table LIMIT 100;</div>
+   <div class="note">Live connections to remote MySQL / PostgreSQL / SQL Server databases are not enabled yet. They need a secure server-side connector; never paste database passwords into this page.</div>
+  </article>
   <article class="panel" style="margin-bottom:13px">
    <div class="panel-title"><div><h2>Save your project</h2><p class="tiny muted" style="margin:4px 0 0">Keep the original upload, current cleaned data and activity history together.</p></div><span class="pill">On your device</span></div>
    <div class="toolbar"><button class="btn primary" id="saveProject">Download project file</button><button class="btn" id="openProject">Open saved project</button><input id="projectInput" type="file" accept=".json,application/json" hidden></div>
@@ -528,7 +525,7 @@ function setImportProgress(percent,label,hint){var panel=$("importFeedback");if(
 function hideImportProgress(){var panel=$("importFeedback");if(panel)panel.style.display="none"}
 function showImportError(message){var box=$("importError");if(box){box.style.display="block";$("importErrorText").textContent=message+" Try a valid CSV, Excel or JSON file under 25 MB. If the file is large, split it into smaller files and retry."}hideImportProgress();toast(message)}
 function fmt(n){return Number(n||0).toLocaleString()}
-function go(id){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id===id)});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===id||b.dataset.view==="cleaning"&&["basic","clean","transform"].includes(id))});$("crumb").textContent=labels[id]||"Overview";if(id==="data")renderTable();if(id==="assistant")renderAssistant();if(id==="aggregation")renderAggregation();if(id==="model")renderModelSources();if(id==="sql")sqlRenderTables();if(id==="quality")renderQuality();if(id==="clean")renderCleanSummary();if(id==="history")renderHistory()}
+function go(id){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id===id)});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===id||b.dataset.view==="cleaning"&&["basic","clean","transform"].includes(id))});$("crumb").textContent=labels[id]||"Overview";if(id==="data")renderTable();if(id==="assistant")renderAssistant();if(id==="aggregation")renderAggregation();if(id==="model")renderModelSources();if(id==="quality")renderQuality();if(id==="clean")renderCleanSummary();if(id==="history")renderHistory()}
 document.querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){if(b.dataset.view==="data")selectedPrepMode="";go(b.dataset.view)})});
 document.querySelectorAll("[data-upload-mode]").forEach(function(b){b.addEventListener("click",function(){selectedPrepMode=b.dataset.uploadMode;go("data");$("fileInput").click()})});
 document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.goto)})});
