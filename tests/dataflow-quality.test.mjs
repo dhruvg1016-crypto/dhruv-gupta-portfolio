@@ -489,7 +489,7 @@ test("advanced scan handles a large dataset and counts row-level cleaning issues
     note: i % 250 === 0 ? "N/A" : "ok",
     amount: String(i)
   }));
-  rows.push({ name: "Person 0", note: "ok", amount: "0" });
+  rows.push({ name: "Person 1", note: "ok", amount: "1" });
   rows.push({ name: "", note: "  ", amount: "" });
   ctx.state = { headers: ["name", "note", "amount"], rows };
   const plan = ctx.buildAutoCleanPlan();
