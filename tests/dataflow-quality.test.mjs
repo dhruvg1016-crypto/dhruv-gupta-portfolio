@@ -580,3 +580,22 @@ test("intelligent modelling export controls remain separate and source-safe", ()
   assert.match(html, /Download Excel workbook/);
   assert.match(html, /source data is not changed/i);
 });
+
+test("business understanding and BI planner captures context, field dictionary, KPI candidates and questions", () => {
+  assert.match(html, /Business understanding & BI planning/);
+  assert.match(html, /biBusiness/);
+  assert.match(html, /biIndustry/);
+  assert.match(html, /biObjective/);
+  assert.match(html, /function biAnalyse/);
+  assert.match(html, /fieldDictionary/);
+  assert.match(html, /kpiCandidates/);
+  assert.match(html, /businessQuestions/);
+  assert.match(html, /dataflow-business-intelligence-blueprint/);
+  assert.match(html, /Download BI blueprint/);
+});
+test("BI planner explains uncertainty and does not claim verified business meaning", () => {
+  assert.match(html, /heuristic — confirm with a domain expert/);
+  assert.match(html, /not business-validated/);
+  assert.match(html, /No dashboard file or live database connection is generated/);
+  assert.match(html, /No external AI or model service receives dataset rows/);
+});
