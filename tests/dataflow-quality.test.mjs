@@ -581,53 +581,13 @@ test("intelligent modelling export controls remain separate and source-safe", ()
   assert.match(html, /source data is not changed/i);
 });
 
-test("business understanding and BI planner captures context, field dictionary, KPI candidates and questions", () => {
-  assert.match(html, /Business understanding & BI planning/);
-  assert.match(html, /biBusiness/);
-  assert.match(html, /biIndustry/);
-  assert.match(html, /biObjective/);
-  assert.match(html, /function biAnalyse/);
-  assert.match(html, /fieldDictionary/);
-  assert.match(html, /kpiCandidates/);
-  assert.match(html, /businessQuestions/);
-  assert.match(html, /dataflow-business-intelligence-blueprint/);
-  assert.match(html, /Download BI blueprint/);
+test("DataFlow no longer exposes the BI planning panel or blueprint generator", () => {
+  assert.doesNotMatch(html, /Business understanding & BI planning/);
+  assert.doesNotMatch(html, /id="businessIntelligence"/);
+  assert.doesNotMatch(html, /function biAnalyse/);
+  assert.doesNotMatch(html, /dataflow-business-intelligence-blueprint/);
+  assert.doesNotMatch(html, /biKnowledge/);
 });
-test("BI planner explains uncertainty and does not claim verified business meaning", () => {
-  assert.match(html, /heuristic — confirm with a domain expert/);
-  assert.match(html, /not business-validated/);
-  assert.match(html, /No dashboard file or live database connection is generated/);
-  assert.match(html, /No external AI or model service receives dataset rows/);
-});
-
-
-test("business knowledge library supports reusable approved field and KPI definitions", () => {
-  for (const id of ["biKnowledge", "biKnowledgeDataset", "biKnowledgeField", "biKnowledgeMeaning", "biKnowledgeKpi", "biKnowledgeAggregation", "biKnowledgeDefinition", "biKnowledgeSave", "biKnowledgeExport", "biKnowledgeImportFile", "biKnowledgeList"]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing semantic knowledge control: " + id);
-  }
-  assert.match(html, /dataflow-business-knowledge-v1/);
-  assert.match(html, /localStorage\.setItem/);
-  assert.match(html, /localStorage\.getItem/);
-  assert.match(html, /function biSaveKnowledgeEntry/);
-  assert.match(html, /function biImportKnowledge/);
-  assert.match(html, /function biExportKnowledge/);
-  assert.match(html, /approvedKpis/);
-  assert.match(html, /user-approved semantic definition/);
-  assert.match(html, /No dataset rows are stored in this knowledge library/);
-});
-test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
-  const start = html.indexOf("function biNormKey");
-  const end = html.indexOf("function biExportKnowledge", start);
-  assert.ok(start >= 0 && end > start);
-  const ctx = { localStorage: { getItem: () => null }, $: () => ({ textContent: "" }) };
-  vm.createContext(ctx);
-  vm.runInContext(html.slice(start, end) + ";this.biValidateKnowledge=biValidateKnowledge;", ctx);
-  const valid = { format: "dataflow-business-knowledge", version: 1, definitions: [{ field: "net_sales", meaning: "Net sales after returns", kpiName: "Net sales", aggregation: "sum" }] };
-  assert.equal(ctx.biValidateKnowledge(valid).definitions[0].aggregation, "sum");
-  assert.throws(() => ctx.biValidateKnowledge({ ...valid, definitions: [{ ...valid.definitions[0], aggregation: "run arbitrary code" }] }), /invalid field, meaning or aggregation/);
-  assert.throws(() => ctx.biValidateKnowledge({ ...valid, version: 99 }), /not a supported/);
-});
-
 
 test("Data Analyst Academy teaches cleaning, transformation, aggregation and modelling", () => {
   assert.match(html, /data-view="academy"/);
@@ -661,7 +621,7 @@ test("Data Analyst Academy provides complete knowledge paths and quiz metadata",
   }
 });
 
-test("stage-aware AI advisor supports all analyst workflow areas and uses saved semantic definitions", () => {
+test("stage-aware AI advisor supports the analyst workflow without a BI planner dependency", () => {
   for (const stage of ["overall", "cleaning", "transformation", "aggregation", "modelling", "business"]) {
     assert.match(html, new RegExp('<option value="' + stage + '">'));
   }
