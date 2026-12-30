@@ -22,3 +22,6 @@ storage = "sqlite"
 [exports.PortfolioContent]
 type = "durable-object"
 storage = "sqlite"
+
+[vars]
+ADMIN_USERNAME = "dhruvadmin"
