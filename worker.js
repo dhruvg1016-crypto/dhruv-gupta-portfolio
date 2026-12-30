@@ -222,6 +222,7 @@ export default {
       ].join(" ");
       const stage = ["overall", "cleaning", "transformation", "aggregation", "modelling", "business"].includes(body.stage) ? body.stage : "overall";
       const profile = body.profile && typeof body.profile === "object" ? {
+        sampledRows: Number.isSafeInteger(body.profile.sampledRows) ? Math.max(0, Math.min(20000, body.profile.sampledRows)) : 0,
         duplicateRows: Number.isSafeInteger(body.profile.duplicateRows) ? Math.max(0, Math.min(body.rowCount || 0, body.profile.duplicateRows)) : 0,
         emptyRows: Number.isSafeInteger(body.profile.emptyRows) ? Math.max(0, Math.min(body.rowCount || 0, body.profile.emptyRows)) : 0,
         columns: Array.isArray(body.profile.columns) ? body.profile.columns.slice(0, 100).filter(x => x && schema.some(c => c.name === x.name)).map(x => ({
