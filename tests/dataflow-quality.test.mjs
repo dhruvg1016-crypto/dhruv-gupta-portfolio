@@ -825,3 +825,12 @@ test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggre
   assert.match(html, /Continue to Data Modelling/);
   assert.match(html, /Continue to Data Aggregation/);
 });
+
+test("DataFlow carries prepared datasets from cleaning into modelling and selected model sources into aggregation", () => {
+  assert.match(html, /if\(b\.dataset\.goto==="model"&&state\.headers\.length\)addCurrentDatasetToModel\(\)/);
+  assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
+  assert.match(html, /use\.textContent="Use for aggregation"/);
+  assert.match(html, /function useModelSourceForAggregation\(index\)[\s\S]*?state\.rows=clone\(source\.rows\)[\s\S]*?state\.headers=source\.headers\.slice\(\)[\s\S]*?go\("aggregation"\)/);
+  assert.match(html, /STEP 03 · STRUCTURE YOUR DATA/);
+  assert.match(html, /STEP 04 · ANSWER A BUSINESS QUESTION/);
+});
