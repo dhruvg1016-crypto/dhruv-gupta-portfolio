@@ -145,3 +145,16 @@ test("quality report can be downloaded directly from the quality page", () => {
   assert.match(html, /data-export="report"/);
   assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
 });
+
+test("data quality page explains detected cleaning issues and cautious treatments", () => {
+  assert.match(html, /What needs attention\?/);
+  assert.match(html, /id="cleaningSummary"/);
+  assert.match(html, /id="cleanIssueCount"/);
+  assert.match(html, /function renderCleaningSummary\(\)/);
+  for (const label of ["Missing values", "Exact duplicate rows", "Values that do not match inferred types", "Extra spaces", "Text missing markers"]) {
+    assert.ok(html.includes(label), "missing issue explanation: " + label);
+  }
+  assert.match(html, /Do not fill blindly/);
+  assert.match(html, /before removing them/);
+  assert.match(html, /Recommendations are guidance, not automatic changes/);
+});
