@@ -421,7 +421,7 @@ $("addValidationRule").addEventListener("click",addValidationRule);$("runValidat
 function buildAutoCleanPlan(){
  var plan={trim:0,markers:0,duplicates:0,emptyRows:0,outliers:0,mixedDates:0,numericColumns:0,booleanColumns:0,textCaseColumns:[],textCaseValues:0,rows:state.rows.length,columns:state.headers.length};
  var seen=new Set(),working=state.rows.map(function(r){var x=Object.assign({},r);state.headers.forEach(function(h){if(typeof x[h]==="string")x[h]=x[h].trim()});return x});
- working.forEach(function(r){var allEmpty=state.headers.every(function(h){return isMissing(r[h])});if(allEmpty)plan.emptyRows++;state.headers.forEach(function(h){var v=state.rows[working.indexOf(r)]?.[h];if(typeof v==="string"){if(v!==v.trim())plan.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))plan.markers++}});var key=JSON.stringify(state.headers.map(function(h){var v=r[h];return isMissing(v)?"":v}));if(seen.has(key))plan.duplicates++;else seen.add(key)});
+ working.forEach(function(r,rowIndex){var allEmpty=state.headers.every(function(h){return isMissing(r[h])});if(allEmpty)plan.emptyRows++;state.headers.forEach(function(h){var v=state.rows[rowIndex]?.[h];if(typeof v==="string"){if(v!==v.trim())plan.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))plan.markers++}});var key=JSON.stringify(state.headers.map(function(h){var v=r[h];return isMissing(v)?"":v}));if(seen.has(key))plan.duplicates++;else seen.add(key)});
  state.headers.forEach(function(h){
   var vals=working.filter(function(r){return !isMissing(r[h])}).map(function(r){return r[h]});
   if(!vals.length)return;
