@@ -128,7 +128,7 @@ export default {
             properties: {
               label: { type: "string" },
               explanation: { type: "string" },
-              operation: { type: "string", enum: ["total_sum", "group_sum", "group_count", "group_average", "top_n"] },
+              operation: { type: "string", enum: ["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum"] },
               metricColumn: { type: "string" },
               groupBy: { type: "string" },
               limit: { type: "integer" }
@@ -146,10 +146,10 @@ export default {
         "Only use exact column names from the supplied schema. Never invent, rename or approximate a column.",
         "If a requested metric or grouping column is unclear, if multiple columns are plausible, or if a needed date column is missing, ask a concise clarification question and return no tasks.",
         "Do not assume that price alone is sales. If the dataset has quantity and unit price but no total amount, ask before multiplying them.",
-        "Supported operations: total_sum (sum a numeric column); group_sum (sum a numeric column by one category); group_count (count records by one category); group_average (average a numeric column by one category); top_n (rank categories by sum of a numeric column, limit 1 to 100).",
-        "For monthly or yearly analysis, do not use group_sum until a date column and date grouping are supported; ask for clarification instead. Do not fake month extraction.",
+        "Supported operations: total_sum (sum a numeric column); group_sum (sum a numeric column by one category); group_count (count records by one category); group_average (average a numeric column by one category); top_n (rank categories by sum of a numeric column, limit 1 to 100); monthly_sum (sum a numeric column by month using a strict ISO date column).",
+        "For monthly analysis, use monthly_sum only when there is one clearly identified date column and one numeric metric column. If the date column or metric is ambiguous, ask. Do not use monthly_sum for ambiguous or mixed date formats; ask the user to standardize dates first. Yearly analysis is not supported; ask for clarification.",
         "Do not propose filters, joins, charts, forecasting, profit calculations, or other unsupported operations.",
-        "Use groupBy as an exact category column name, or empty string when not needed. Use metricColumn as an exact numeric column name, or empty string for group_count. Use limit 0 except top_n.",
+        "Use groupBy as an exact category/date column name, or empty string when not needed. Use metricColumn as an exact numeric column name, or empty string for group_count. Use limit 0 except top_n.",
         "When the request is broad or ambiguous, ask a question instead of guessing. Keep reply, labels and explanations short and beginner-friendly."
       ].join(" ");
       const userPayload = { goal: prompt, recentConversation: conversation, dataset: { rowCount: Number.isSafeInteger(body.rowCount) ? body.rowCount : 0, columns: schema } };
