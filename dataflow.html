@@ -818,14 +818,15 @@ function assistantAddMessage(role,content){assistantMessages.push({role:role,con
 function renderAssistantChat(){var host=$("assistantChat");if(!host)return;host.innerHTML="";if(!assistantMessages.length){host.innerHTML="<div class='empty'>Import a dataset, then describe the result you want. Your original rows will not be changed.</div>";return}assistantMessages.forEach(function(m){var bubble=document.createElement("div");bubble.className="assistant-bubble "+(m.role==="user"?"user":"");var who=document.createElement("b");who.textContent=m.role==="user"?"You":"DataFlow AI";var body=document.createElement("div");body.textContent=m.content;bubble.appendChild(who);bubble.appendChild(body);host.appendChild(bubble)});host.scrollTop=host.scrollHeight}
 function assistantSchema(){return state.headers.slice(0,100).map(function(h){return {name:h,type:inferProfileType(state.rows.slice(0,Math.min(state.rows.length,2000)).map(function(r){return r[h]}))}})}
 function assistantQualityProfile(){
+ var step=Math.max(1,Math.ceil(state.rows.length/20000)),sample=state.rows.filter(function(row,index){return index%step===0}).slice(0,20000);
  var columns=state.headers.slice(0,100).map(function(h){
   var missing=0,whitespace=0,numericConvertible=0,booleanConvertible=0,unique=new Set();
-  state.rows.forEach(function(row){var v=row[h];if(isMissing(v)){missing++;return}if(typeof v==="string"&&v!==v.trim())whitespace++;if(numericValue(v)!==null)numericConvertible++;if(typeof v==="boolean"||/^(true|false|yes|no|y|n)$/i.test(String(v).trim()))booleanConvertible++;if(unique.size<100000)unique.add(typeof v+":"+String(v))});
+  sample.forEach(function(row){var v=row[h];if(isMissing(v)){missing++;return}if(typeof v==="string"&&v!==v.trim())whitespace++;if(numericValue(v)!==null)numericConvertible++;if(typeof v==="boolean"||/^(true|false|yes|no|y|n)$/i.test(String(v).trim()))booleanConvertible++;if(unique.size<20000)unique.add(typeof v+":"+String(v))});
   return {name:h,missing:missing,whitespace:whitespace,numericConvertible:numericConvertible,booleanConvertible:booleanConvertible,distinctApprox:unique.size};
  });
  var seen=new Set(),duplicateRows=0,emptyRows=0;
- state.rows.forEach(function(row){if(!state.headers.some(function(h){return !isMissing(row[h])})){emptyRows++;return}var key=JSON.stringify(state.headers.map(function(h){return row[h]===undefined?null:row[h]}));if(seen.has(key))duplicateRows++;else seen.add(key)});
- return {duplicateRows:duplicateRows,emptyRows:emptyRows,columns:columns};
+ sample.forEach(function(row){if(!state.headers.some(function(h){return !isMissing(row[h])})){emptyRows++;return}var key=JSON.stringify(state.headers.map(function(h){return row[h]===undefined?null:row[h]}));if(seen.has(key))duplicateRows++;else seen.add(key)});
+ return {sampledRows:sample.length,duplicateRows:duplicateRows,emptyRows:emptyRows,columns:columns};
 }
 function aiTitleCase(value){return String(value).toLowerCase().replace(/\b\p{L}/gu,function(ch){return ch.toUpperCase()})}
 function previewAssistantChanges(){
