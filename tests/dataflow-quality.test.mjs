@@ -515,3 +515,24 @@ test("DataFlow offers sample datasets, import feedback, session summary and mobi
   assert.match(html, /Last export:/);
   assert.match(html, /max-width:680px\).*\.import-feedback progress/s);
 });
+
+test("goal assistant is review-first, keeps calculations local and supports separate analysis exports", () => {
+  for (const id of ["assistantForm", "assistantPrompt", "assistantChat", "assistantPlan", "assistantResults", "assistantStatus"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /Only your request and column names\/types go to the AI service/);
+  assert.match(html, /function assistantSchema\(\)/);
+  assert.match(html, /function runAssistantPlan\(\)/);
+  assert.match(html, /function buildAssistantTask\(task\)/);
+  assert.match(html, /monthly_sum/);
+  assert.match(html, /Download analysis results \(JSON\)/);
+  assert.match(html, /Your source dataset was not changed/);
+});
+test("AI planning endpoint uses server-side credentials and validates requested columns and operations", () => {
+  const worker = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  assert.match(worker, /url\.pathname === "\/api\/data-assistant"/);
+  assert.match(worker, /env\.OPENAI_API_KEY/);
+  assert.match(worker, /api\.openai\.com\/v1\/responses/);
+  assert.match(worker, /json_schema/);
+  assert.match(worker, /allowedColumns\.has\(task\.metricColumn\)/);
+  assert.match(worker, /allowedColumns\.has\(task\.groupBy\)/);
+  assert.match(worker, /monthly_sum/);
+});
