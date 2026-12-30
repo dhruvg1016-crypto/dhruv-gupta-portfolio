@@ -70,7 +70,6 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   <div class="nav-group"><div class="nav-caption">Learn & improve</div><button data-view="assistant"><span class="ico">✦</span>Goal assistant</button><button data-view="academy"><span class="ico">▣</span>Data Analyst Academy</button></div>
   <div class="nav-group"><div class="nav-caption">Check & finish</div>
    <button data-view="quality"><span class="ico">◉</span>Quality check</button>
-   <button data-view="history"><span class="ico">◷</span>Data export</button>
   </div>
  </nav></div>
  <div class="sidebar-foot"><div class="privacy"><b>● Private by default</b>Your dataset rows stay in this browser. When you use the AI assistant, only your prompt, recent chat, column names/types, aggregate quality counts and matching saved business definitions are sent to its secure service; source rows and cell values stay in this browser.</div><a class="back" href="index.html">← Back to Project Portal</a></div>
@@ -103,6 +102,35 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   <div class="panel" id="uploadPanel">
    <div class="uploadzone" id="dropzone"><div class="uploadicon">⇧</div><h3>Drop your file here</h3><p>or choose a file from your device · CSV, XLSX, XLS, JSON · up to 25 MB · up to 1 million rows</p><input id="fileInput" type="file" accept=".csv,.xlsx,.xls,.json, text/csv,application/json" hidden><button class="btn primary" id="chooseFile">Choose file</button></div>
   </div>
+  <div class="welcome" style="margin-top:16px"><div><div class="eyebrow">SQL WORKSPACE · QUERY & DOWNLOAD</div><h2 class="heading" style="font-size:24px">Query, save and export your data.</h2><p class="sub">Use the SQL tools and all download options here, directly below Data Import.</p></div></div>
+  <article class="panel" id="sqlWorkspacePanel" style="margin-bottom:13px">
+   <div class="panel-title"><div><h2>SQL data extraction workspace</h2><p class="tiny muted" style="margin:4px 0 0">Upload a CSV, Excel or JSON file, query your prepared DataFlow datasets, or open a SQLite database.</p></div><span class="pill good" id="sqlStatus">No database loaded</span></div>
+   <div class="toolbar">
+    <label class="btn primary" for="sqlDataUpload">Upload CSV / Excel / JSON</label><input id="sqlDataUpload" type="file" accept=".csv,.xlsx,.xls,.json,text/csv,application/json" hidden>
+    <button class="btn" id="sqlBuildDb">Build / refresh from DataFlow</button>
+    <label class="btn" for="sqlFileInput">Open SQLite database</label><input id="sqlFileInput" type="file" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3" hidden>
+    <button class="btn" id="sqlDownloadDb" disabled>Download SQLite</button>
+   </div>
+   <div id="sqlTables" class="tiny muted" style="margin:8px 0">Upload a file or build a database from your current DataFlow datasets.</div>
+   <div class="panel-title" style="margin-top:14px"><h3>SQL query editor</h3><span class="pill">Read-only · SELECT / WITH</span></div>
+   <textarea class="field" id="sqlEditor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" style="display:block;width:100%;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace" aria-label="SQL query">SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';</textarea>
+   <div class="toolbar"><div class="formrow"><button class="btn" id="sqlExample">Example query</button><button class="btn" id="sqlClear">Clear</button></div><div class="formrow"><button class="btn primary" id="sqlRun">Run query</button><button class="btn" id="sqlExportCsv" disabled>Export results CSV</button><button class="btn" id="sqlSendToCleaning" disabled>Send results to Cleaning & Transformation →</button></div></div>
+   <div class="note">Uploaded files and DataFlow datasets are loaded into a temporary SQLite database in this browser. The query editor is read-only and results show up to 5,000 preview rows and support CSV export or transfer of up to 100,000 rows. The original source file is not changed.</div>
+   <div id="sqlOutput" class="empty" aria-live="polite">Load a data source, then run a query. Example: SELECT * FROM your_table LIMIT 100;</div>
+   <div class="note">Live connections to remote MySQL / PostgreSQL / SQL Server databases are not enabled yet. They need a secure server-side connector; never paste database passwords into this page.</div>
+  </article>
+  <article class="panel" style="margin-bottom:13px">
+   <div class="panel-title"><div><h2>Save your project</h2><p class="tiny muted" style="margin:4px 0 0">Keep the original upload, current cleaned data and activity history together.</p></div><span class="pill">On your device</span></div>
+   <div class="toolbar"><button class="btn primary" id="saveProject">Download project file</button><button class="btn" id="openProject">Open saved project</button><input id="projectInput" type="file" accept=".json,application/json" hidden></div>
+   <p class="tiny muted" style="margin:8px 0 0">Project files stay on your device. Opening one replaces the current session after validation. Save a project file to continue your work later.</p>
+  </article>
+  <article class="panel" id="sessionSummaryPanel" style="margin-bottom:13px">
+   <div class="panel-title"><h2>Preparation & export summary</h2><span class="pill" id="sessionSummaryStatus">Waiting for dataset</span></div>
+   <div id="sessionSummary" class="grid3"><div class="empty">Import or load a sample dataset to see your preparation summary.</div></div>
+  </article>
+  <div class="grid2"><article class="panel"><div class="panel-title"><h2>Transformation history</h2><span class="pill" id="historyCount">0 actions</span></div><div id="historyList" class="history"><div class="empty">Your actions will be recorded here.</div></div><div class="toolbar"><button class="btn" id="undoHistory" disabled>↶ Undo last</button><button class="btn" id="redoHistory" disabled>↷ Redo</button></div></article>
+   <article class="panel"><div class="panel-title"><h2>Export your dataset</h2><span class="pill good">Ready when you are</span></div><p class="tiny muted">Download the current version in your preferred format.</p><div class="action-list" style="margin-top:14px"><div class="action"><div><b>CSV</b><small>Works with spreadsheets and databases.</small></div><button class="btn primary" data-export="csv">Download</button></div><div class="action"><div><b>Excel workbook</b><small>Download as .xlsx.</small></div><button class="btn" data-export="xlsx">Download</button></div><div class="action"><div><b>JSON</b><small>Structured records for applications.</small></div><button class="btn" data-export="json">Download</button></div><div class="action"><div><b>Quality report</b><small>Download the same report as TXT, JSON or CSV.</small></div><div class="toolbar" style="gap:5px"><button class="btn" data-export="report">TXT</button><button class="btn" data-export="report-json">JSON</button><button class="btn" data-export="report-csv">CSV</button></div></div></div><div class="note">Export contains your current in-memory data. Closing this popup clears the session; download a copy to keep your work.</div></article></div>
+
   <div class="panel import-feedback" id="importFeedback" style="display:none;margin-top:10px" aria-live="polite">
    <div class="panel-title"><h2 id="importProgressLabel">Preparing your dataset…</h2><span class="pill" id="importProgressValue">0%</span></div>
    <progress id="importProgress" max="100" value="0" style="width:100%;height:9px;accent-color:var(--cyan)"></progress>
@@ -482,36 +510,6 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   </article>
  </section>
 
- <section class="view" id="history">
-  <div class="welcome"><div><div class="eyebrow">STEP 05 · REVIEW & EXPORT</div><h1 class="heading">Your work, traceable.</h1><p class="sub">Review changes made in this session, undo or redo them, then export the prepared dataset.</p></div></div>
-  <article class="panel" id="sqlWorkspacePanel" style="margin-bottom:13px">
-   <div class="panel-title"><div><h2>SQL data extraction workspace</h2><p class="tiny muted" style="margin:4px 0 0">Upload a CSV, Excel or JSON file, query your prepared DataFlow datasets, or open a SQLite database.</p></div><span class="pill good" id="sqlStatus">No database loaded</span></div>
-   <div class="toolbar">
-    <label class="btn primary" for="sqlDataUpload">Upload CSV / Excel / JSON</label><input id="sqlDataUpload" type="file" accept=".csv,.xlsx,.xls,.json,text/csv,application/json" hidden>
-    <button class="btn" id="sqlBuildDb">Build / refresh from DataFlow</button>
-    <label class="btn" for="sqlFileInput">Open SQLite database</label><input id="sqlFileInput" type="file" accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3" hidden>
-    <button class="btn" id="sqlDownloadDb" disabled>Download SQLite</button>
-   </div>
-   <div id="sqlTables" class="tiny muted" style="margin:8px 0">Upload a file or build a database from your current DataFlow datasets.</div>
-   <div class="panel-title" style="margin-top:14px"><h3>SQL query editor</h3><span class="pill">Read-only · SELECT / WITH</span></div>
-   <textarea class="field" id="sqlEditor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" style="display:block;width:100%;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace" aria-label="SQL query">SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';</textarea>
-   <div class="toolbar"><div class="formrow"><button class="btn" id="sqlExample">Example query</button><button class="btn" id="sqlClear">Clear</button></div><div class="formrow"><button class="btn primary" id="sqlRun">Run query</button><button class="btn" id="sqlExportCsv" disabled>Export results CSV</button><button class="btn" id="sqlSendToCleaning" disabled>Send results to Cleaning & Transformation →</button></div></div>
-   <div class="note">Uploaded files and DataFlow datasets are loaded into a temporary SQLite database in this browser. The query editor is read-only and results show up to 5,000 preview rows and support CSV export or transfer of up to 100,000 rows. The original source file is not changed.</div>
-   <div id="sqlOutput" class="empty" aria-live="polite">Load a data source, then run a query. Example: SELECT * FROM your_table LIMIT 100;</div>
-   <div class="note">Live connections to remote MySQL / PostgreSQL / SQL Server databases are not enabled yet. They need a secure server-side connector; never paste database passwords into this page.</div>
-  </article>
-  <article class="panel" style="margin-bottom:13px">
-   <div class="panel-title"><div><h2>Save your project</h2><p class="tiny muted" style="margin:4px 0 0">Keep the original upload, current cleaned data and activity history together.</p></div><span class="pill">On your device</span></div>
-   <div class="toolbar"><button class="btn primary" id="saveProject">Download project file</button><button class="btn" id="openProject">Open saved project</button><input id="projectInput" type="file" accept=".json,application/json" hidden></div>
-   <p class="tiny muted" style="margin:8px 0 0">Project files stay on your device. Opening one replaces the current session after validation. Save a project file to continue your work later.</p>
-  </article>
-  <article class="panel" id="sessionSummaryPanel" style="margin-bottom:13px">
-   <div class="panel-title"><h2>Preparation & export summary</h2><span class="pill" id="sessionSummaryStatus">Waiting for dataset</span></div>
-   <div id="sessionSummary" class="grid3"><div class="empty">Import or load a sample dataset to see your preparation summary.</div></div>
-  </article>
-  <div class="grid2"><article class="panel"><div class="panel-title"><h2>Transformation history</h2><span class="pill" id="historyCount">0 actions</span></div><div id="historyList" class="history"><div class="empty">Your actions will be recorded here.</div></div><div class="toolbar"><button class="btn" id="undoHistory" disabled>↶ Undo last</button><button class="btn" id="redoHistory" disabled>↷ Redo</button></div></article>
-   <article class="panel"><div class="panel-title"><h2>Export your dataset</h2><span class="pill good">Ready when you are</span></div><p class="tiny muted">Download the current version in your preferred format.</p><div class="action-list" style="margin-top:14px"><div class="action"><div><b>CSV</b><small>Works with spreadsheets and databases.</small></div><button class="btn primary" data-export="csv">Download</button></div><div class="action"><div><b>Excel workbook</b><small>Download as .xlsx.</small></div><button class="btn" data-export="xlsx">Download</button></div><div class="action"><div><b>JSON</b><small>Structured records for applications.</small></div><button class="btn" data-export="json">Download</button></div><div class="action"><div><b>Quality report</b><small>Download the same report as TXT, JSON or CSV.</small></div><div class="toolbar" style="gap:5px"><button class="btn" data-export="report">TXT</button><button class="btn" data-export="report-json">JSON</button><button class="btn" data-export="report-csv">CSV</button></div></div></div><div class="note">Export contains your current in-memory data. Closing this popup clears the session; download a copy to keep your work.</div></article></div>
- </section>
  <p class="footer-note">DataFlow Studio · Local-first data preparation · Always review important changes before using data for decisions.</p>
 </main>
 </div>
@@ -522,14 +520,14 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 var $=function(id){return document.getElementById(id)};
 var state={rows:[],headers:[],original:[],fileName:"",fileSize:0,history:[],future:[],actions:[],page:0,tab:"preview",search:"",filter:null,lastExport:""};
 var PAGE_SIZE=100;var assistantMessages=[];var assistantPlan=null;var assistantResults=[];var assistantChangePreview=null;
-var labels={overview:"Overview",data:"Import & preview",assistant:"Goal assistant",aggregation:"Data aggregation",model:"Data modelling",cleaning:"Cleaning & Transformation",basic:"Basic cleaning",clean:"Advanced cleaning",transform:"Advanced transformation",quality:"Quality check",history:"History & export"};var selectedPrepMode="";
+var labels={overview:"Overview",data:"Import & preview",assistant:"Goal assistant",aggregation:"Data aggregation",model:"Data modelling",cleaning:"Cleaning & Transformation",basic:"Basic cleaning",clean:"Advanced cleaning",transform:"Advanced transformation",quality:"Quality check",data:"Data import & SQL"};var selectedPrepMode="";
 function clone(v){return JSON.parse(JSON.stringify(v))}
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){t.classList.remove("show")},3600)}
 function setImportProgress(percent,label,hint){var panel=$("importFeedback");if(!panel)return;panel.style.display="block";$("importProgress").value=Math.max(0,Math.min(100,percent));$("importProgressValue").textContent=Math.round(percent)+"%";$("importProgressLabel").textContent=label||"Preparing your dataset…";$("importProgressHint").textContent=hint||"Please keep this tab open while DataFlow reads your file."}
 function hideImportProgress(){var panel=$("importFeedback");if(panel)panel.style.display="none"}
 function showImportError(message){var box=$("importError");if(box){box.style.display="block";$("importErrorText").textContent=message+" Try a valid CSV, Excel or JSON file under 25 MB. If the file is large, split it into smaller files and retry."}hideImportProgress();toast(message)}
 function fmt(n){return Number(n||0).toLocaleString()}
-function go(id){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id===id)});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===id||b.dataset.view==="cleaning"&&["basic","clean","transform"].includes(id))});$("crumb").textContent=labels[id]||"Overview";if(id==="data")renderTable();if(id==="assistant")renderAssistant();if(id==="aggregation")renderAggregation();if(id==="model"){renderModelSources();if(modelSources.length&&!multiModelDefinition&&$("autoModelBtn"))$("autoModelBtn").click()}if(id==="quality")renderQuality();if(id==="clean")renderCleanSummary();if(id==="history")renderHistory()}
+function go(id){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id===id)});document.querySelectorAll("[data-view]").forEach(function(b){b.classList.toggle("active",b.dataset.view===id||b.dataset.view==="cleaning"&&["basic","clean","transform"].includes(id))});$("crumb").textContent=labels[id]||"Overview";if(id==="data")renderTable();if(id==="assistant")renderAssistant();if(id==="aggregation")renderAggregation();if(id==="model"){renderModelSources();if(modelSources.length&&!multiModelDefinition&&$("autoModelBtn"))$("autoModelBtn").click()}if(id==="quality")renderQuality();if(id==="clean")renderCleanSummary();}
 document.querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){if(b.dataset.view==="data")selectedPrepMode="";if(b.dataset.view==="model"&&state.headers.length)addCurrentDatasetToModel();go(b.dataset.view)})});
 document.querySelectorAll("[data-upload-mode]").forEach(function(b){b.addEventListener("click",function(){selectedPrepMode=b.dataset.uploadMode;go("data");$("fileInput").click()})});
 document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){if(b.dataset.goto==="model"&&state.headers.length){addCurrentDatasetToModel();go("model");return}if(b.dataset.goto==="aggregation"){var sourceView=b.closest(".view");if(sourceView&&sourceView.id!=="model"){if(!requireData())return;addCurrentDatasetToModel();go("model");toast("Review your prepared dataset in Data Modelling, then continue to aggregation.");return}if(!modelSources.length&&state.headers.length)addCurrentDatasetToModel();if(modelSources.length){var activeIndex=modelSources.findIndex(function(source){return source.name===state.fileName});useModelSourceForAggregation(activeIndex>=0?activeIndex:0);return}}go(b.dataset.goto)})});
