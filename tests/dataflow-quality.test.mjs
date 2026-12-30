@@ -766,7 +766,8 @@ test("AI Worker restricts cleaning and transformation to allow-listed operations
   assert.match(source, /invalidChanges/);
   assert.match(source, /allowedColumns\.has\(change\.column\)/);
   assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
-  assert.match(source, /qualityProfile: profile/);\n  assert.match(source, /sampledRows: Number.isSafeInteger\\(body.profile.sampledRows\\)/);
+  assert.match(source, /qualityProfile: profile/);
+  assert.match(source, /sampledRows: Number.isSafeInteger\\(body.profile.sampledRows\\)/);
   assert.equal(typeof worker.default.fetch, "function");
 });
 test("AI change preview blocks identifier numeric conversion and unsafe mixed-value conversions", () => {
