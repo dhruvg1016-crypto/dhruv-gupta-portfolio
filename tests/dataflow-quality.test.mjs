@@ -170,3 +170,47 @@ test("guided cleaning offers preview-first treatments and explicit duplicate con
   assert.match(html, /commit\("Guided cleaning"/);
   assert.match(html, /No data changes until you apply a treatment/);
 });
+
+
+test("CSV parser handles quoted commas, escaped quotes and embedded line breaks", () => {
+  const csvStart = html.indexOf("function parseCSV");
+  const csvEnd = html.indexOf("function rowsFromMatrix", csvStart);
+  const csvContext = {};
+  vm.createContext(csvContext);
+  vm.runInContext(html.slice(csvStart, csvEnd) + ";this.parseCSV=parseCSV;", csvContext);
+  const parsed = csvContext.parseCSV('name,note\r\n"Ada, Lovelace","said ""hello"""\r\n"Line one\nLine two",ok');
+  assert.deepEqual(Array.from(parsed[1]), ["Ada, Lovelace", 'said "hello"']);
+  assert.deepEqual(Array.from(parsed[2]), ["Line one\nLine two", "ok"]);
+});
+
+test("CSV parser preserves trailing empty cells and skips completely blank lines", () => {
+  const csvStart = html.indexOf("function parseCSV");
+  const csvEnd = html.indexOf("function rowsFromMatrix", csvStart);
+  const csvContext = {};
+  vm.createContext(csvContext);
+  vm.runInContext(html.slice(csvStart, csvEnd) + ";this.parseCSV=parseCSV;", csvContext);
+  const parsed = csvContext.parseCSV("name,city,\nAda,London,\n\nGrace,,");
+  assert.equal(parsed.length, 3);
+  assert.deepEqual(Array.from(parsed[1]), ["Ada", "London", ""]);
+  assert.deepEqual(Array.from(parsed[2]), ["Grace", "", ""]);
+});
+
+test("CSV parser rejects an unclosed quoted field instead of silently importing it", () => {
+  const csvStart = html.indexOf("function parseCSV");
+  const csvEnd = html.indexOf("function rowsFromMatrix", csvStart);
+  const csvContext = {};
+  vm.createContext(csvContext);
+  vm.runInContext(html.slice(csvStart, csvEnd) + ";this.parseCSV=parseCSV;", csvContext);
+  assert.throws(() => csvContext.parseCSV('name,note\nAda,"unfinished'), /unclosed quoted field/);
+});
+
+test("matrix import creates safe unique headers and fills short rows with blank cells", () => {
+  const csvStart = html.indexOf("function parseCSV");
+  const matrixEnd = html.indexOf("function loadFile", csvStart);
+  const importContext = {};
+  vm.createContext(importContext);
+  vm.runInContext(html.slice(html.indexOf("function rowsFromMatrix", csvStart), matrixEnd) + ";this.rowsFromMatrix=rowsFromMatrix;", importContext);
+  const result = importContext.rowsFromMatrix([["name", "name", ""], ["Ada", "Lovelace"]]);
+  assert.deepEqual(Array.from(result.headers), ["name", "name (2)", "Column 3"]);
+  assert.equal(result.rows[0]["Column 3"], "");
+});
