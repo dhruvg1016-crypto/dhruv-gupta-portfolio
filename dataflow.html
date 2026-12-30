@@ -6,8 +6,8 @@
 <title>DataFlow Studio | Project Portal</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#162238;--line:#ffffff14;--text:#f4f7ff;--muted:#9aa8c1;--cyan:#5de4dc;--violet:#a895ff;--green:#77dfad;--amber:#f2c879;--red:#ff858d;--radius:16px}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#5e56b32b,transparent 40%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#5e56b32b,transparent 40%),var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}button,.btn,.tab,.step{min-height:38px}.skip-link{position:fixed;left:12px;top:10px;z-index:100;background:var(--cyan);color:#071322;padding:10px 14px;border-radius:9px;font-weight:800;transform:translateY(-160%)}.skip-link:focus{transform:none}
 .shell{max-width:1600px;margin:auto;min-height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr)}
 .sidebar{border-right:1px solid var(--line);padding:22px 15px;background:#090f1d99;display:flex;flex-direction:column;gap:22px}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;font-weight:850;font-size:17px;letter-spacing:-.03em}.brandmark{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),#8d86ff);display:grid;place-items:center;color:#071322;font-weight:950}
@@ -25,7 +25,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
 .uploadzone{border:1px dashed #5de4dc70;background:#5de4dc08;border-radius:14px;padding:28px 18px;text-align:center;transition:.2s}.uploadzone.drag{background:#5de4dc16;border-color:var(--cyan)}.uploadicon{width:43px;height:43px;border-radius:14px;background:#5de4dc15;display:grid;place-items:center;color:var(--cyan);font-size:22px;margin:0 auto 10px}.uploadzone h3{font-size:15px;margin:0 0 4px}.uploadzone p{font-size:11px;color:var(--muted);margin:0 0 14px}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tab{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:8px;padding:7px 10px;font-size:11px}.tab.active{background:#5de4dc13;border-color:#5de4dc35;color:var(--text)}
 .field{background:#0b1425;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 10px;min-width:0;font-size:12px}.field:focus{outline:1px solid #5de4dc88;border-color:#5de4dc66}.field::placeholder{color:#71809c}
-.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:420px;background:#0b1322}table{border-collapse:separate;border-spacing:0;width:100%;font-size:11px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;background:#17243b;color:#b9c7dc;font-size:10px;letter-spacing:.04em;z-index:1}tr:last-child td{border-bottom:0}tbody tr:hover{background:#ffffff06}.empty{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px}
+.tablewrap{overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;max-height:420px;background:#0b1322}table{border-collapse:separate;border-spacing:0;width:100%;font-size:11px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis}th{position:sticky;top:0;background:#17243b;color:#b9c7dc;font-size:10px;letter-spacing:.04em;z-index:1}tr:last-child td{border-bottom:0}tbody tr:hover{background:#ffffff06}.empty{padding:35px 15px;text-align:center;color:var(--muted);font-size:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.8fr);gap:13px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.quality-list{display:grid;gap:13px}.qrow{display:grid;grid-template-columns:95px 1fr 38px;align-items:center;gap:9px;font-size:11px;color:var(--muted)}.track{height:7px;border-radius:20px;background:#ffffff12;overflow:hidden}.fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .35s}
 .action-list{display:grid;gap:8px}.action{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:#ffffff04;border-radius:11px;padding:11px 12px}.action b{font-size:12px;display:block}.action small{font-size:10px;color:var(--muted);display:block}.action .btn{white-space:nowrap}
 .formrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.formrow .field{flex:1}
@@ -34,16 +34,16 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
 .history{display:grid;gap:8px}.history-item{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.history-item:last-child{border:0}.history-item b{font-size:12px}.history-item small{display:block;color:var(--muted);font-size:10px}
 .footer-note{font-size:10px;color:#71809c;margin-top:20px}
 .toast{position:fixed;bottom:20px;right:20px;z-index:20;background:#1a2940;border:1px solid #5de4dc55;color:var(--text);padding:11px 15px;border-radius:11px;box-shadow:0 12px 40px #0008;font-size:12px;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:none}
-.mobile-head{display:none}
+.mobile-head{display:none}.view:focus{outline:none}.panel, .metric{overflow-wrap:anywhere}
 @media(max-width:980px){.shell{grid-template-columns:185px minmax(0,1fr)}.grid2{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){.shell{display:block}.sidebar{position:sticky;top:0;z-index:10;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:8px;background:#0b1020f2;backdrop-filter:blur(16px)}.brand{padding:0 5px 3px;font-size:15px}.brandmark{width:28px;height:28px}.side-label,.sidebar-foot{display:none}.nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:2px}.nav button{white-space:nowrap;padding:8px 10px;font-size:11px}.main{padding:17px 13px 28px}.topbar{margin-bottom:20px}.welcome{align-items:flex-start;flex-direction:column}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{gap:8px}.metric{padding:12px}.metric strong{font-size:22px}.grid3{grid-template-columns:1fr}.top-actions .status{display:none}}
-</style>
+@media(max-width:680px){.shell{display:block}.tablewrap{max-width:calc(100vw - 28px)}.action{align-items:flex-start}.action .toolbar{justify-content:flex-end}.field{min-height:40px}.sidebar{position:sticky;top:0;z-index:10;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:8px;background:#0b1020f2;backdrop-filter:blur(16px)}.brand{padding:0 5px 3px;font-size:15px}.brandmark{width:28px;height:28px}.side-label,.sidebar-foot{display:none}.nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:2px}.nav button{white-space:nowrap;padding:8px 10px;font-size:11px}.main{padding:17px 13px 28px}.topbar{margin-bottom:20px}.welcome{align-items:flex-start;flex-direction:column}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{gap:8px}.metric{padding:12px}.metric strong{font-size:22px}.grid3{grid-template-columns:1fr}.top-actions .status{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}\n</style>
 </head>
 <body>
 <div class="shell">
 <aside class="sidebar">
  <div class="brand"><span class="brandmark">✦</span><span>DataFlow <span style="color:var(--cyan)">Studio</span></span></div>
- <div><div class="side-label">Workspace</div><nav class="nav" id="nav">
+ <div><div class="side-label">Workspace</div><nav class="nav" id="nav" aria-label="DataFlow workspace">
   <button class="active" data-view="overview"><span class="ico">⌂</span>Overview</button>
   <button data-view="data"><span class="ico">▦</span>My data</button>
   <button data-view="clean"><span class="ico">✧</span>Clean data</button>
@@ -53,7 +53,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
  </nav></div>
  <div class="sidebar-foot"><div class="privacy"><b>● Private by default</b>Your file is processed in this browser. Nothing is uploaded to a server.</div><a class="back" href="index.html">← Back to Project Portal</a></div>
 </aside>
-<main class="main">
+<main class="main" id="mainContent" tabindex="-1">
  <header class="topbar"><div class="crumb">Project Portal <span style="color:#64748b">/</span> <b id="crumb">Overview</b></div><div class="top-actions"><span class="status" id="saveStatus">● Local workspace</span><button class="btn" id="undoBtn" disabled>↶ Undo</button><button class="btn" id="redoBtn" disabled>↷ Redo</button></div></header>
 
  <section class="view active" id="overview">
@@ -89,7 +89,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
      <input class="field" id="filterValue" placeholder="Enter value" aria-label="Filter value" style="max-width:190px">
      <button class="btn primary" id="applyFilterBtn">Apply filter</button><button class="btn" id="clearFilterBtn">Clear</button>
     </div><p class="tiny muted" id="filterHelp">Filters only affect the preview. Your dataset and exports remain unchanged.</p>
-   </details><div id="tableArea" class="empty">Your first 100 rows will appear here after import.</div><div class="toolbar"><span class="tiny muted" id="pageInfo"></span><div class="formrow"><button class="btn" id="prevPage" disabled>← Previous</button><button class="btn" id="nextPage" disabled>Next →</button></div></div></div>
+   </details><div id="tableArea" class="empty" role="region" aria-label="Dataset preview" aria-live="polite" aria-atomic="true" tabindex="0">Your first 100 rows will appear here after import.</div><div class="toolbar"><span class="tiny muted" id="pageInfo"></span><div class="formrow"><button class="btn" id="prevPage" disabled>← Previous</button><button class="btn" id="nextPage" disabled>Next →</button></div></div></div>
  </section>
 
  <section class="view" id="clean">
@@ -97,7 +97,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Scan your dataset, review detected issues and apply safe fixes together.</p></div><span class="pill good">Review before applying</span></div>
    <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Scan dataset</button><button class="btn" id="autoApplyBtn" disabled>Apply safe fixes</button></div><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Include exact duplicate removal (review first)</label></div>
-   <div id="autoCleanResults" class="empty">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
+   <div id="autoCleanResults" class="empty" aria-live="polite">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:9px 0">Custom validation rules <span class="tiny muted">· define your own checks</span></summary>
     <div class="formrow" style="margin-top:10px;flex-wrap:wrap">
      <select id="validationColumn" aria-label="Validation column"><option value="">Choose column</option></select>
@@ -110,7 +110,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
     <div class="formrow" style="margin-top:10px"><button class="btn" id="saveRecipeBtn">Save cleaning recipe</button><label class="btn" for="loadRecipeInput">Load recipe</label><input id="loadRecipeInput" type="file" accept=".json,application/json" style="display:none"></div>
     <p class="tiny muted">A recipe stores the selected safe-cleaning steps and your custom rules in a reusable JSON file. Loading a recipe never changes your data automatically.</p>
 
-    <div id="validationResults" class="tiny muted" style="margin-top:10px">Validation results will appear here.</div>
+    <div id="validationResults" class="tiny muted" aria-live="polite" style="margin-top:10px">Validation results will appear here.</div>
    </details>
   </article>
   <article class="panel" id="guidedCleaning" style="margin-bottom:14px">
@@ -121,7 +121,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
     </select>
     <button class="btn primary" id="guidedPreviewBtn">Show preview</button>
    </div>
-   <div id="guidedPreview" class="tiny muted" style="margin-top:12px">Choose an issue and select “Show preview”. No data changes until you apply a treatment.</div>
+   <div id="guidedPreview" class="tiny muted" aria-live="polite" style="margin-top:12px">Choose an issue and select “Show preview”. No data changes until you apply a treatment.</div>
    <div class="formrow" style="margin-top:10px"><button class="btn primary" id="guidedApplyBtn" disabled>Apply this treatment</button></div>
   </article>
   <div class="grid2">
@@ -193,7 +193,7 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
  <section class="view" id="quality">
   <div class="welcome"><div><div class="eyebrow">STEP 02 · DATA QUALITY</div><h1 class="heading">Know what needs attention.</h1><p class="sub">A live profile of completeness, uniqueness and field-level patterns. Scores describe the current dataset, not business accuracy.</p></div><div class="welcome-actions"><button class="btn" id="refreshQuality">↻ Refresh checks</button><button class="btn primary" data-export="report">Download quality report</button></div></div>
   <div class="metrics"><article class="metric"><div class="label">Quality score</div><strong id="qScore">—</strong><small>Combined profile indicator</small></article><article class="metric"><div class="label">Duplicate rows</div><strong id="qDuplicates">—</strong><small>Exact full-row matches</small></article><article class="metric"><div class="label">Missing cells</div><strong id="qMissing">—</strong><small>Blank or null values</small></article><article class="metric"><div class="label">Columns profiled</div><strong id="qColumns">—</strong><small>Detected fields</small></article></div>
-  <div class="grid2"><article class="panel"><div class="panel-title"><h2>Quality dimensions</h2><span class="tiny muted">Current dataset</span></div><div id="qualityBars" class="quality-list"><div class="empty">Import a dataset to run checks.</div></div></article><article class="panel"><div class="panel-title"><h2>Column profile & validation</h2></div><div id="qualityColumns" class="empty">Column-level results will appear here.</div></article></div>
+  <div class="grid2"><article class="panel"><div class="panel-title"><h2>Quality dimensions</h2><span class="tiny muted">Current dataset</span></div><div id="qualityBars" class="quality-list" aria-live="polite"><div class="empty">Import a dataset to run checks.</div></div></article><article class="panel"><div class="panel-title"><h2>Column profile & validation</h2></div><div id="qualityColumns" class="empty">Column-level results will appear here.</div></article></div>
   <article class="panel" style="margin-top:13px"><div class="panel-title"><div><h2>What needs attention?</h2><p class="tiny muted" style="margin:4px 0 0">A plain-language guide to detected issues and sensible next steps.</p></div><span class="pill" id="cleanIssueCount">Waiting for data</span></div><div id="cleaningSummary" class="action-list"><div class="empty">Import a dataset to see its cleaning summary.</div></div><p class="tiny muted" style="margin:12px 0 0">Recommendations are guidance, not automatic changes. Check business meaning before filling values, deleting rows or changing formats.</p></article>
   <div class="note">Automated profiling can identify missingness, duplicates and format patterns. It cannot determine whether a value is factually correct without trusted reference data or business rules.</div>
  </section>
@@ -242,7 +242,7 @@ function normalizeProjectPayload(payload){
  if(payload.projectType!=="dataflow-studio"||payload.schemaVersion!==1)throw Error("This project file version is not supported.");
  if(!Array.isArray(payload.headers)||!payload.headers.length||!Array.isArray(payload.rows)||!Array.isArray(payload.original))throw Error("The project is missing its dataset.");
  var headers=payload.headers.map(function(h){return String(h)});if(headers.some(function(h){return !h.trim()})||new Set(headers).size!==headers.length)throw Error("Project column names must be present and unique.");
- function validRows(rows){return rows.every(function(row){return row&&typeof row==="object"&&!Array.isArray(row)&&headers.every(function(h){return Object.prototype.hasOwnProperty.call(row,h)})})}
+ if(headers.length>10000||payload.rows.length>1000000||payload.original.length>1000000)throw Error("This project contains more data than DataFlow can safely open.");\n function validRows(rows){return rows.every(function(row){if(!row||typeof row!=="object"||Array.isArray(row))return false;var keys=Object.keys(row);if(keys.length!==headers.length||!headers.every(function(h){return Object.prototype.hasOwnProperty.call(row,h)}))return false;return headers.every(function(h){var v=row[h];return v===null||typeof v==="string"||typeof v==="number"&&Number.isFinite(v)||typeof v==="boolean"})})}
  if(!validRows(payload.rows)||!validRows(payload.original))throw Error("Project rows do not match the saved columns.");
  var actions=Array.isArray(payload.actions)?payload.actions.filter(function(a){return a&&typeof a.label==="string"}).map(function(a){return {label:a.label,detail:String(a.detail||""),time:String(a.time||"")}}):[];
  return {headers:headers,rows:payload.rows,original:payload.original,fileName:String(payload.fileName||"saved-project"),actions:actions};
