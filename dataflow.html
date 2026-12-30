@@ -871,6 +871,7 @@ function imRelationship(a,b){
   var otherNames=sharedNames.map(function(n){return b.columns.find(function(c){return imNorm(c.name)===imNorm(n)}).name});
   if(sharedNames.length<=3)groups.push({a:sharedNames,b:otherNames});
  }
+ modelCommonColumns.filter(function(m){return m.sourceA===a.name&&m.sourceB===b.name}).forEach(function(m){groups.push({a:[m.columnA],b:[m.columnB]})});
  var found=[];
  groups.forEach(function(g){
   var ka=imKeyProfile(modelSources.find(function(s){return s.name===a.name}),g.a),kb=imKeyProfile(modelSources.find(function(s){return s.name===b.name}),g.b);
