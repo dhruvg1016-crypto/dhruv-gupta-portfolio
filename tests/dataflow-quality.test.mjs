@@ -627,3 +627,42 @@ test("semantic knowledge import validates schema and restricts KPI aggregation o
   assert.throws(() => ctx.biValidateKnowledge({ ...valid, definitions: [{ ...valid.definitions[0], aggregation: "run arbitrary code" }] }), /invalid field, meaning or aggregation/);
   assert.throws(() => ctx.biValidateKnowledge({ ...valid, version: 99 }), /not a supported/);
 });
+
+
+test("Data Analyst Academy teaches cleaning, transformation, aggregation and modelling", () => {
+  assert.match(html, /data-view="academy"/);
+  assert.match(html, /id="academy"/);
+  assert.match(html, /DATA ANALYST KNOWLEDGE CENTRE/);
+  for (const topic of ["cleaning", "transformation", "aggregation", "modelling"]) {
+    assert.match(html, new RegExp(topic + ":\\{title:"));
+  }
+  for (const id of ["academyTitle", "academySubtitle", "academyConcepts", "academyWorkflow", "academyMistakes", "academyExample", "academyQuestion", "academyChoices", "academyFeedback"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing academy element " + id);
+  }
+  assert.match(html, /function academyRender/);
+  assert.match(html, /Average of averages/);
+  assert.match(html, /referential integrity/);
+  assert.match(html, /A join to a supposedly unique customer dimension should not multiply order rows/);
+  assert.match(html, /A KPI needs a business objective, formula, population, filters, time period, owner, target/);
+});
+test("Data Analyst Academy renders lesson content safely as text and provides a knowledge check", () => {
+  const start=html.indexOf("var academyLessons=");
+  const end=html.indexOf("var biLastBlueprint",start);
+  assert.ok(start>=0 && end>start);
+  const ctx={
+    $: id => nodes[id] || (nodes[id]={textContent:"",innerHTML:"",style:{},children:[],appendChild(el){this.children.push(el)}}),
+    nodes:{},
+    document:{querySelectorAll:()=>[],createElement:()=>({style:{},children:[],appendChild(el){this.children.push(el)},addEventListener(){}})},
+    String,Array
+  };
+  ctx.nodes=ctx.nodes;
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start,end)+";this.academyLessons=academyLessons;",ctx);
+  for(const key of ["cleaning","transformation","aggregation","modelling"]) {
+    assert.ok(ctx.academyLessons[key].concepts.length>=5);
+    assert.ok(ctx.academyLessons[key].workflow.length>=5);
+    assert.ok(ctx.academyLessons[key].mistakes.length>=4);
+    assert.ok(ctx.academyLessons[key].choices.length===3);
+    assert.ok(ctx.academyLessons[key].answer>=0);
+  }
+});
