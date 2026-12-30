@@ -163,7 +163,7 @@ test("guided cleaning offers preview-first treatments and explicit duplicate con
   for (const id of ["guidedCleaning", "guidedIssue", "guidedPreviewBtn", "guidedPreview", "guidedApplyBtn"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  for (const action of ["trim", "markers", "duplicates"]) assert.ok(html.includes("action===\"" + action + "\")"), "missing guided treatment: " + action);
+  for (const action of ["trim", "markers", "duplicates"]) assert.ok(html.includes("action===\"" + action + "\""), "missing guided treatment: " + action);
   assert.match(html, /function renderGuidedCleaning\(\)/);
   assert.match(html, /function applyGuidedCleaning\(\)/);
   assert.match(html, /Remove .* exact duplicate rows\?/);
