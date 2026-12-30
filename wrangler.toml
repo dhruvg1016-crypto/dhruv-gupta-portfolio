@@ -25,3 +25,5 @@ storage = "sqlite"
 [exports.PortfolioContent]
 type = "durable-object"
 storage = "sqlite"
+
+[previews]
