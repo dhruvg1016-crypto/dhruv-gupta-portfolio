@@ -214,3 +214,53 @@ test("matrix import creates safe unique headers and fills short rows with blank 
   assert.deepEqual(Array.from(result.headers), ["name", "name (2)", "Column 3"]);
   assert.equal(result.rows[0]["Column 3"], "");
 });
+
+test("JSON import normalizes nested values, unions columns and rejects invalid records", () => {
+  const helperStart = html.indexOf("function normalizeJSONRecords");
+  const helperEnd = html.indexOf("function rowsFromMatrix", helperStart);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(helperStart, helperEnd) + ";this.normalizeJSONRecords=normalizeJSONRecords;", ctx);
+  const result = ctx.normalizeJSONRecords([{ id: 1, profile: { city: "Lucknow" } }, { id: 2, active: true }]);
+  assert.deepEqual(Array.from(result.headers), ["id", "profile", "active"]);
+  assert.equal(result.rows[0].profile, '{"city":"Lucknow"}');
+  assert.equal(result.rows[1].profile, "");
+  assert.equal(result.rows[1].active, true);
+  assert.throws(() => ctx.normalizeJSONRecords([{ id: 1 }, null]), /Every item.*must be an object/);
+  assert.throws(() => ctx.normalizeJSONRecords([{}, {}]), /named fields/);
+  assert.throws(() => ctx.normalizeJSONRecords({ id: 1 }), /array of records/);
+});
+
+test("CSV parser rejects malformed quote placement and characters after closing quotes", () => {
+  const csvStart = html.indexOf("function parseCSV");
+  const csvEnd = html.indexOf("function normalizeJSONRecords", csvStart);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(csvStart, csvEnd) + ";this.parseCSV=parseCSV;", ctx);
+  assert.throws(() => ctx.parseCSV('name,note\\nAd"a,x'), /unexpected quote/);
+  assert.throws(() => ctx.parseCSV('name,note\\n"Ada"x,test'), /characters after a closing quote/);
+  assert.deepEqual(Array.from(ctx.parseCSV('name,note\\n"Ada" ,ok')[1]), ["Ada", "ok"]);
+});
+
+test("Excel import has explicit guards for empty workbooks and ignores blank worksheet rows", () => {
+  assert.match(html, /The Excel workbook has no worksheets/);
+  assert.match(html, /The first Excel worksheet could not be opened/);
+  assert.match(html, /blankrows:false/);
+});
+
+test("exports preserve commas, quotes, line breaks and nested JSON values", () => {
+  const start = html.indexOf("function csvEscape");
+  const end = html.indexOf("function exportData", start);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.csvEscape=csvEscape;", ctx);
+  assert.equal(ctx.csvEscape('Ada, "A"'), '"Ada, ""A"""');
+  assert.equal(ctx.csvEscape("line one\\nline two"), '"line one\\nline two"');
+  assert.equal(ctx.csvEscape({ city: "Lucknow" }), '{"city":"Lucknow"}');
+});
+
+test("large-file guard and paginated preview remain in place", () => {
+  assert.match(html, /25\*1024\*1024/);
+  assert.match(html, /var PAGE_SIZE=100/);
+  assert.match(html, /slice\(start,start\+PAGE_SIZE\)/);
+});
