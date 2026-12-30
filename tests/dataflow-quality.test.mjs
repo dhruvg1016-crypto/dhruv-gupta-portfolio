@@ -256,7 +256,7 @@ test("exports preserve commas, quotes, line breaks and nested JSON values", () =
   vm.runInContext(html.slice(start, end) + ";this.csvEscape=csvEscape;", ctx);
   assert.equal(ctx.csvEscape('Ada, "A"'), '"Ada, ""A"""');
   assert.equal(ctx.csvEscape("line one\nline two"), '"line one\nline two"');
-  assert.equal(ctx.csvEscape({ city: "Lucknow" }), '{"city":"Lucknow"}');
+  assert.equal(ctx.csvEscape({ city: "Lucknow" }), '"{""city"":""Lucknow""}"');
 });
 
 test("large-file guard and paginated preview remain in place", () => {
