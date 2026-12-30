@@ -302,6 +302,8 @@ test("saved DataFlow projects validate version, columns and original/current row
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, schemaVersion: 2 }), /version is not supported/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, headers: ["name", "name"] }), /unique/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, rows: [{ name: "Ada" }] }), /do not match/);
+  const renamed = { ...payload, headers: ["display_name"], originalHeaders: ["name"], rows: [{ display_name: "Ada" }], original: [{ name: "Ada" }] };
+  assert.equal(ctx.normalizeProjectPayload(renamed).original[0].name, "Ada");
 });
 
 test("quality reports include before-and-after metrics, validation and activity exports", () => {
