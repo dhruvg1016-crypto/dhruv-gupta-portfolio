@@ -805,3 +805,18 @@ test("SQL workspace documents local-only processing and read-only query restrict
   assert.match(html, /Live connections to remote MySQL \/ PostgreSQL \/ SQL Server are not enabled yet/);
   assert.match(html, /limited to 5,000 rows for preview and transfer/);
 });
+
+test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggregate order", () => {
+  const exportPanel = html.indexOf('id="sqlWorkspacePanel"');
+  const historyView = html.indexOf('id="history"');
+  assert.ok(historyView >= 0 && exportPanel > historyView);
+  assert.doesNotMatch(html, /data-view="sql"/);
+  const importStep = html.indexOf("01 / IMPORT");
+  const cleanStep = html.indexOf("02 / PREPARE");
+  const modelStep = html.indexOf("03 / MODEL");
+  const aggregateStep = html.indexOf("04 / AGGREGATE");
+  assert.ok(importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
+  assert.match(html, /acceptQueryResult:function/);
+  assert.match(html, /Continue to Data Modelling/);
+  assert.match(html, /Continue to Data Aggregation/);
+});
