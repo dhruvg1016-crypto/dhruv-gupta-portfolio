@@ -767,7 +767,7 @@ test("AI Worker restricts cleaning and transformation to allow-listed operations
   assert.match(source, /allowedColumns\.has\(change\.column\)/);
   assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
   assert.match(source, /qualityProfile: profile/);
-  assert.match(source, /sampledRows: Number.isSafeInteger\\(body.profile.sampledRows\\)/);
+  assert.ok(source.includes("sampledRows: Number.isSafeInteger(body.profile.sampledRows)"));
   assert.equal(typeof worker.default.fetch, "function");
 });
 test("AI change preview blocks identifier numeric conversion and unsafe mixed-value conversions", () => {
@@ -775,4 +775,10 @@ test("AI change preview blocks identifier numeric conversion and unsafe mixed-va
   assert.match(html, /some\(function\(v\)\{return numericValue\(v\)===null\}\)/);
   assert.match(html, /recognized yes\/no value/);
   assert.match(html, /contains non-numeric values/);
+});
+
+
+test("AI profiling samples at most 20,000 rows and reports the sample size", () => {
+  assert.ok(html.includes("slice(0,20000)"));
+  assert.ok(html.includes("sampledRows:sample.length"));
 });
