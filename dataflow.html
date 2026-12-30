@@ -12,7 +12,18 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
 .sidebar{border-right:1px solid var(--line);padding:22px 15px;background:#090f1d99;display:flex;flex-direction:column;gap:22px}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;font-weight:850;font-size:17px;letter-spacing:-.03em}.brandmark{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),#8d86ff);display:grid;place-items:center;color:#071322;font-weight:950}
 .side-label{font-size:10px;color:#71809c;text-transform:uppercase;letter-spacing:.16em;padding:0 10px 6px;font-weight:800}
-.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:10px;padding:10px 11px;text-align:left;display:flex;align-items:center;gap:10px;font-size:13px;transition:.18s}.nav button:hover,.nav button.active{background:#5de4dc12;color:var(--text);border-color:#5de4dc35}.nav .ico{width:20px;text-align:center;color:var(--cyan);font-size:15px}
+.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:10px;padding:10px 11px;text-align:left;display:flex;align-items:center;gap:10px;font-size:13px;transition:.18s}.nav button:hover,.nav button.active{background:#5de4dc12;color:var(--text);border-color:#5de4dc35}.nav{display:grid;gap:12px}.nav-group{display:grid;gap:4px}.nav-caption{font-size:9px;color:#7f91ac;text-transform:uppercase;letter-spacing:.13em;font-weight:850;padding:7px 10px 3px}.nav button{border:1px solid transparent;background:transparent;color:var(--muted);border-radius:10px;padding:9px 11px;text-align:left;display:flex;align-items:center;gap:10px;font-size:12px;transition:background .2s,border-color .2s,color .2s,transform .2s}.nav button:hover{transform:translateX(2px)}.nav button:hover,.nav button.active{background:linear-gradient(100deg,#5de4dc18,#a895ff18,#ff8acb12);color:var(--text);border-color:#8e9cff45}.nav .ico{width:20px;text-align:center;color:var(--cyan);font-size:15px}
+body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),radial-gradient(ellipse at 88% 14%,#a895ff20,transparent 34%),radial-gradient(ellipse at 70% 88%,#ff82bf12,transparent 32%),var(--bg);background-size:140% 140%;animation:ambientShift 18s ease-in-out infinite alternate}
+@keyframes ambientShift{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+.shell{position:relative;isolation:isolate}.shell:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#5de4dc,#8c8cff,#ed85c4,#f2c879,#77dfad,#5de4dc);background-size:250% 100%;animation:rainbowLine 9s linear infinite}
+@keyframes rainbowLine{to{background-position:250% 0}}
+.brandmark{background:linear-gradient(135deg,#5de4dc,#8d86ff,#ff8acb);background-size:180% 180%;animation:brandGlow 7s ease-in-out infinite alternate;box-shadow:0 0 22px #8d86ff38}
+@keyframes brandGlow{to{background-position:100% 100%;filter:hue-rotate(24deg)}}
+.panel,.metric{background:linear-gradient(145deg,#17243be8,#10192af0) padding-box,linear-gradient(125deg,#5de4dc68,#a895ff55,#ff8acb50,#f2c87950) border-box;border:1px solid transparent;box-shadow:0 10px 28px #00000012}
+.panel-title h2{letter-spacing:-.01em}
+.step.current,.step:hover{background:linear-gradient(110deg,#5de4dc12,#a895ff12,#ff8acb0b);border-color:#9a9bff66}
+@media(max-width:680px){.nav{display:flex;align-items:stretch;overflow-x:auto;gap:7px}.nav-group{display:flex;align-items:center;gap:4px;flex:0 0 auto}.nav-caption{display:none}.nav button{white-space:nowrap;padding:8px 10px;font-size:11px}.nav-group+.nav-group{border-left:1px solid var(--line);padding-left:7px}}
+@media(prefers-reduced-motion:reduce){body,.brandmark,.shell:before{animation:none!important}}
 .sidebar-foot{margin-top:auto;display:grid;gap:10px}.privacy{border:1px solid var(--line);background:#ffffff05;border-radius:12px;padding:12px;color:var(--muted);font-size:11px}.privacy b{display:block;color:var(--green);font-size:12px;margin-bottom:3px}.back{color:var(--muted);font-size:12px;padding:8px 10px}
 .main{min-width:0;padding:22px clamp(16px,3vw,42px) 38px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text);font-weight:650}.top-actions{display:flex;gap:8px;align-items:center}.status{font-size:11px;color:var(--green);border:1px solid #77dfad35;background:#77dfad0c;border-radius:99px;padding:5px 10px}
 .btn{border:1px solid var(--line);background:#ffffff08;color:var(--text);padding:9px 13px;border-radius:10px;font-weight:650;font-size:12px;transition:.18s}.btn:hover{border-color:#5de4dc66;background:#5de4dc12}.btn.primary{background:linear-gradient(110deg,var(--cyan),#8abaff);border:0;color:#071322;font-weight:850}.btn.primary:hover{filter:brightness(1.07)}.btn:disabled{opacity:.4;cursor:not-allowed}
@@ -44,13 +55,17 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-deco
 <div class="shell">
 <aside class="sidebar">
  <div class="brand"><span class="brandmark">✦</span><span>DataFlow <span style="color:var(--cyan)">Studio</span></span></div>
- <div><div class="side-label">Workspace</div><nav class="nav" id="nav" aria-label="DataFlow workspace">
-  <button class="active" data-view="overview"><span class="ico">⌂</span>Overview</button>
-  <button data-view="data"><span class="ico">▦</span>My data</button>
-  <button data-view="clean"><span class="ico">✧</span>Clean data</button>
-  <button data-view="transform"><span class="ico">⤳</span>Transform</button>
-  <button data-view="quality"><span class="ico">◉</span>Data quality</button>
-  <button data-view="history"><span class="ico">◷</span>History & export</button>
+ <div><div class="side-label">Start here</div><nav class="nav" id="nav" aria-label="DataFlow workspace">
+  <div class="nav-group"><button class="active" data-view="overview"><span class="ico">⌂</span>Overview</button></div>
+  <div class="nav-group"><div class="nav-caption">Prepare your data</div>
+   <button data-view="data"><span class="ico">▦</span>Import & preview</button>
+   <button data-view="clean"><span class="ico">✧</span>Clean data</button>
+   <button data-view="transform"><span class="ico">⤳</span>Transform data</button>
+  </div>
+  <div class="nav-group"><div class="nav-caption">Check & finish</div>
+   <button data-view="quality"><span class="ico">◉</span>Quality check</button>
+   <button data-view="history"><span class="ico">◷</span>History & export</button>
+  </div>
  </nav></div>
  <div class="sidebar-foot"><div class="privacy"><b>● Private by default</b>Your file is processed in this browser. Nothing is uploaded to a server.</div><a class="back" href="index.html">← Back to Project Portal</a></div>
 </aside>
