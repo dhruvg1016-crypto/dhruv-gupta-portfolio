@@ -911,6 +911,31 @@ function imRender(profiles,relations,star){
  function imSqlName(value){return '"'+String(value).replace(/"/g,'""')+'"'}
  function imSqlType(type){return type==="Numeric"?"REAL":type==="Boolean"?"INTEGER":type==="Date"?"TEXT":"TEXT"}
  function imCsvCell(value){var v=value===null||value===undefined?"":typeof value==="object"?JSON.stringify(value):String(value);if(/^[\\s]*[=+\\-@\\t]/.test(v))v="'"+v;return /[",\\r\\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+ function imRelationshipDiagnostics(relations){
+  return relations.map(function(r){
+   var left=modelSources.find(function(s){return s.name===r.leftSource}),right=modelSources.find(function(s){return s.name===r.rightSource});
+   if(!left||!right)return Object.assign({},r,{integrity:{status:"not_checked",reason:"Source dataset unavailable"}});
+   function scan(source,cols){
+    var seen=new Set(),duplicates=0,blank=0,valid=0;
+    source.rows.forEach(function(row){var vals=cols.map(function(c){return imValue(row[c])});if(vals.some(function(v){return !v})){blank++;return}valid++;var key=JSON.stringify(vals);if(seen.has(key))duplicates++;else seen.add(key)});
+    return {keys:seen,duplicates:duplicates,blank:blank,valid:valid};
+   }
+   var l=scan(left,r.leftColumns),rr=scan(right,r.rightColumns),leftOnly=0,rightOnly=0;
+   l.keys.forEach(function(k){if(!rr.keys.has(k))leftOnly++});
+   rr.keys.forEach(function(k){if(!l.keys.has(k))rightOnly++});
+   return Object.assign({},r,{integrity:{status:leftOnly||rightOnly||l.duplicates||rr.duplicates||l.blank||rr.blank?"review":"matched",leftDistinct:l.keys.size,rightDistinct:rr.keys.size,leftOnlyKeys:leftOnly,rightOnlyKeys:rightOnly,leftDuplicateRows:l.duplicates,rightDuplicateRows:rr.duplicates,leftBlankKeyRows:l.blank,rightBlankKeyRows:rr.blank}});
+  });
+ }
+ function imExportPackage(profiles,relations){
+  var checked=imRelationshipDiagnostics(relations),warnings=imValidation(profiles,checked),tables=profiles.map(function(p){
+   var source=modelSources.find(function(s){return s.name===p.name});
+   return {source:p.name,table:p.table,suggestedRole:p.role,grain:"One source row per input record; confirm the business grain.",columns:p.columns.map(function(c){return {name:c.name,type:c.type,suggestedRole:c.role}}),candidateKeys:p.keys.map(function(k){return {columns:k.columns,uniquenessPercent:Number((k.uniqueness*100).toFixed(2)),coveragePercent:Number((k.coverage*100).toFixed(2)),checkedRows:k.checkedRows}}),rowCount:source?source.rows.length:0,headers:source?source.headers:[],rows:source?source.rows:[]};
+  });
+  var bridgePlans=checked.filter(function(r){return r.cardinality==="many-to-many"}).map(function(r){return {suggestedBridgeTable:tableNamesForFile(r.leftSource)+"_"+tableNamesForFile(r.rightSource)+"_bridge",leftSource:r.leftSource,leftColumns:r.leftColumns,rightSource:r.rightSource,rightColumns:r.rightColumns,grain:"One row per distinct matched key tuple; review and materialize only after business validation.",status:"design_recommendation_not_materialized"}});
+  var payload={format:"dataflow-portable-model-package",packageVersion:1,generatedAt:new Date().toISOString(),readme:{purpose:"Portable handoff package containing model metadata and source table data.",howToUse:["Use each table's headers and rows to create/import data tables in a BI tool or database.","Use relationships as reviewed join suggestions; recreate them in your BI tool after checking cardinality and filter direction.","Use bridgeTablePlans as design guidance; bridge rows are not automatically materialized.","The rows included are the datasets currently loaded in the modelling workspace, not a transformed database."],limitations:["No Power BI PBIX or Tableau workbook is generated.","Suggested table roles and grain require business review.","This package does not connect to or write to a remote database."]},tables:tables,relationships:checked.map(function(r){return {from:{source:r.leftSource,columns:r.leftColumns},to:{source:r.rightSource,columns:r.rightColumns},cardinality:r.cardinality,matchCoveragePercent:r.coverage,included:!!r.accepted,integrity:r.integrity}}),bridgeTablePlans:bridgePlans,validation:{warnings:warnings,checkedAt:new Date().toISOString()}};
+  download("dataflow-portable-model-package.json",new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  toast("Portable model package exported with model metadata and source table data.");
+ }
  function imValidation(profiles,relations){
   var warnings=[],names=new Set();
   profiles.forEach(function(p){var n=imNorm(p.table);if(names.has(n))warnings.push("Table name collision: "+p.table+". Rename one source before using the SQL script.");names.add(n);if(!p.keys.length)warnings.push(p.table+": no candidate primary key met the profiling thresholds.");if(p.rows>100000)warnings.push(p.table+": key and relationship profiling sampled at most 100,000 rows.");});
@@ -967,7 +992,7 @@ function imRender(profiles,relations,star){
  var sqlBtn=document.createElement("button");sqlBtn.className="btn";sqlBtn.textContent="Download SQL schema";sqlBtn.addEventListener("click",imExportSql);
  var csvBtn=document.createElement("button");csvBtn.className="btn";csvBtn.textContent="Download table data (CSV)";csvBtn.addEventListener("click",imExportCsv);
  var xlsxBtn=document.createElement("button");xlsxBtn.className="btn";xlsxBtn.textContent="Download Excel workbook";xlsxBtn.addEventListener("click",imExportXlsx);
- tools.appendChild(sqlBtn);tools.appendChild(csvBtn);tools.appendChild(xlsxBtn);host.appendChild(tools);
+ var packageBtn=document.createElement("button");packageBtn.className="btn primary";packageBtn.textContent="Download complete model package";packageBtn.addEventListener("click",function(){imExportPackage(profiles,relations)});tools.appendChild(packageBtn);tools.appendChild(sqlBtn);tools.appendChild(csvBtn);tools.appendChild(xlsxBtn);host.appendChild(tools);
  var validation=document.createElement("div");validation.className="note";validation.style.marginTop="10px";
  validation.textContent="Model validation: "+imValidation(profiles,relations).join(" ");host.appendChild(validation);
 }
