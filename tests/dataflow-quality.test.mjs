@@ -126,3 +126,22 @@ test("simple transformations are presented as one guided, compact control", () =
   assert.match(html, /Simple transformations/);
   assert.match(html, /You can undo it afterwards/);
 });
+
+test("row filters are preview-only and provide beginner-friendly conditions", () => {
+  for (const id of ["filterColumn", "filterOperator", "filterValue", "applyFilterBtn", "clearFilterBtn", "filterHelp"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  for (const condition of ["contains", "equals", "not_equals", "empty", "not_empty", "greater", "less"]) {
+    assert.ok(html.includes('value="' + condition + '"'));
+  }
+  assert.match(html, /Filters only affect the preview/);
+  assert.match(html, /Your data was not changed/);
+  assert.match(html, /function applyRowFilter\(\)/);
+  assert.match(html, /function clearRowFilter\(\)/);
+});
+
+test("quality report can be downloaded directly from the quality page", () => {
+  assert.match(html, /Download quality report/);
+  assert.match(html, /data-export="report"/);
+  assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
+});
