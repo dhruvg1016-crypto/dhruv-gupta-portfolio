@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../dataflow.html", import.meta.url), "utf8");
 const start = html.indexOf("function isMissing");
-const end = html.indexOf("function updateAll", start);
+const end = html.indexOf("function buildAutoCleanPlan", start);
 assert.ok(start >= 0 && end > start, "DataFlow quality functions must remain available in dataflow.html");
 const context = { state: { headers: [], rows: [] } };
 vm.createContext(context);
@@ -52,4 +52,24 @@ test("calculates completeness, duplicate rows and typed-value validity", () => {
   assert.equal(result.validity, 83);
   assert.equal(result.invalid, 1);
   assert.equal(result.nonmissing, 6);
+});
+
+test("automated cleaning scan counts only proposed changes without mutating source rows", () => {
+  const fnStart = html.indexOf("function buildAutoCleanPlan");
+  const fnEnd = html.indexOf("function renderAutoCleanPlan", fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart);
+  vm.runInContext(html.slice(fnStart, fnEnd), context);
+  const original = [
+    { name: " Alice ", code: "N/A" },
+    { name: "Bob", code: "NULL" },
+    { name: " Alice ", code: "N/A" }
+  ];
+  context.state = { headers: ["name", "code"], rows: original };
+  const plan = context.buildAutoCleanPlan();
+  assert.equal(plan.trim, 2);
+  assert.equal(plan.markers, 3);
+  assert.equal(plan.duplicates, 1);
+  assert.equal(plan.rows, 3);
+  assert.equal(context.state.rows.length, 3);
+  assert.equal(context.state.rows[0].name, " Alice ");
 });
