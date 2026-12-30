@@ -264,3 +264,25 @@ test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /var PAGE_SIZE=100/);
   assert.match(html, /slice\(start,start\+PAGE_SIZE\)/);
 });
+
+test("advanced transformations split, combine, sort and safely convert columns", () => {
+  const start = html.indexOf("function transformDatasetAdvanced");
+  const end = html.indexOf("function populateAdvancedTransformColumns", start);
+  const ctx = { numericValue: v => { const n=Number(v); return String(v).trim()!==""&&Number.isFinite(n)?n:null; }, isMissing: v => v===null||v===undefined||String(v).trim()==="" };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.transformDatasetAdvanced=transformDatasetAdvanced;", ctx);
+  const rows = [{ full: "Ada Lovelace", age: "36", city: "London" }, { full: "Grace Hopper", age: "85", city: "New York" }];
+  const split = ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "split", column: "full", delimiter: " ", name: "first, last" });
+  assert.deepEqual(Array.from(split.headers), ["first", "last", "age", "city"]);
+  assert.equal(split.rows[0].first, "Ada");
+  assert.equal(split.rows[0].last, "Lovelace");
+  const combined = ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "combine", column: "full", otherColumn: "city", separator: " - ", name: "person_location" });
+  assert.equal(combined.rows[0].person_location, "Ada Lovelace - London");
+  assert.equal(combined.headers.includes("full"), false);
+  const sorted = ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "sort", column: "age", direction: "desc" });
+  assert.equal(sorted.rows[0].age, "85");
+  const converted = ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "number", column: "age" });
+  assert.equal(converted.rows[0].age, 36);
+  assert.throws(() => ctx.transformDatasetAdvanced([{ age: "unknown" }], ["age"], { action: "number", column: "age" }), /not valid numbers/);
+  assert.throws(() => ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "split", column: "full", delimiter: "", name: "first, last" }), /delimiter/);
+});
