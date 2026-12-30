@@ -233,6 +233,9 @@ header.wrap>a:first-child{background:transparent!important;color:var(--ink)!impo
 header.wrap>a:first-child b{background:transparent!important;color:var(--ink)!important}
 header.wrap>#adminLoginBtn{background:transparent!important;background-image:none!important;color:var(--ink)!important;border:1px solid #ffffff38!important;box-shadow:none!important}
 header.wrap>#adminLoginBtn:hover{background:#ffffff0b!important;border-color:var(--cyan)!important;color:var(--cyan)!important}
+
+/* Animated desktop-style admin content editor */
+.website-editor-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(3,7,20,.76);backdrop-filter:blur(13px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}.website-editor-overlay.is-open{opacity:1;visibility:visible}.website-editor-window{width:min(620px,100%);max-height:min(86vh,760px);overflow:auto;padding:0 26px 24px;border:1px solid #8c9dff55;border-radius:22px;background:radial-gradient(circle at 100% 0%,#6555bd33,transparent 34%),linear-gradient(145deg,#182642,#0e172b);box-shadow:0 35px 100px #0009,0 0 45px #57e3e11c;transform:translateY(18px) scale(.97);transition:transform .28s cubic-bezier(.2,.8,.2,1)}.is-open .website-editor-window{transform:translateY(0) scale(1)}.website-editor-top{display:flex;align-items:center;justify-content:space-between;padding:17px 0;border-bottom:1px solid #ffffff18}.website-editor-brand{display:flex;align-items:center;gap:11px}.website-editor-mark{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#57e3e1,#9b8cff);color:#10172b;font-size:20px}.website-editor-brand strong,.website-editor-brand small{display:block}.website-editor-brand strong{font-size:.92rem}.website-editor-brand small{color:#8fa0c4;font-size:.62rem;letter-spacing:.16em}.website-editor-close{width:34px;height:34px;padding:0;border:1px solid #ffffff25;border-radius:10px;background:#ffffff0b;color:#eaf0ff;font-size:24px}.website-editor-heading{padding:23px 0 17px}.website-editor-eyebrow{color:#57e3e1;font-size:.67rem;font-weight:850;letter-spacing:.16em}.website-editor-heading h2{margin:6px 0;font-size:1.65rem;letter-spacing:-.04em}.website-editor-heading p{margin:0;color:#aab5d0;font-size:.88rem}.website-editor-label{display:block;margin:5px 0 8px;color:#dce5ff;font-size:.82rem;font-weight:750}.website-editor-textarea{min-height:155px;resize:vertical;border:1px solid #8295c755;border-radius:13px;background:#091226;color:#f5f7ff;line-height:1.65;outline:none}.website-editor-textarea:focus{border-color:#57e3e1;box-shadow:0 0 0 3px #57e3e11c}.website-editor-hint{margin-top:11px;color:#9eaccb;font-size:.76rem}.website-editor-hint span{color:#57e3e1}.website-editor-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}.website-editor-actions button{min-width:112px}.website-editor-cancel{border:1px solid #ffffff30;background:#ffffff0a;color:#eaf0ff}.website-editor-save{background:linear-gradient(110deg,#57e3e1,#9b8cff);color:#091323}.website-editor-save:disabled{opacity:.6;cursor:wait}.website-editor-status{min-height:20px;margin-top:10px;color:#57e3e1;font-size:.8rem;text-align:right}@media(max-width:520px){.website-editor-overlay{padding:12px}.website-editor-window{padding:0 17px 18px;border-radius:18px}.website-editor-heading h2{font-size:1.35rem}.website-editor-actions button{min-width:0;flex:1}}
 </style><style>
 /* Remove the full-width coloured header bar; let the page background show through. */
 html body header.wrap{
@@ -337,15 +340,41 @@ function setupWebsiteTextEditor(){
   pencil.setAttribute('aria-label','Edit this text');pencil.title='Edit this text';
   pencil.addEventListener('click',event=>{
    event.preventDefault();event.stopPropagation();
-   const current=el.textContent.trim();
-   const updated=window.prompt('Edit website text:',current);
-   if(updated===null||updated===current)return;
-   const previous=el.textContent;el.textContent=updated;
-   portfolioCustomText[el.dataset.adminContentKey]=updated;
-   saveContent().then(()=>{$('adminSaveStatus').textContent='Text saved.';}).catch(error=>{el.textContent=previous;delete portfolioCustomText[el.dataset.adminContentKey];$('adminSaveStatus').textContent=error.message||'Could not save text.';});
+   openWebsiteTextEditor(el);
   });
   el.insertAdjacentElement('beforebegin',pencil);
  });
+}
+
+function openWebsiteTextEditor(el){
+ if(!window.dgAdminActive)return;
+ let modal=document.getElementById('websiteTextEditorModal');
+ if(!modal){
+  modal=document.createElement('div');modal.id='websiteTextEditorModal';modal.className='website-editor-overlay';
+  modal.innerHTML='<div class="website-editor-window" role="dialog" aria-modal="true" aria-labelledby="websiteEditorTitle"><div class="website-editor-top"><div class="website-editor-brand"><span class="website-editor-mark">✦</span><div><strong>Portfolio Studio</strong><small>CONTENT EDITOR</small></div></div><button type="button" class="website-editor-close" aria-label="Close editor">×</button></div><div class="website-editor-heading"><span class="website-editor-eyebrow">LIVE WEBSITE CONTENT</span><h2 id="websiteEditorTitle">Edit section details</h2><p>Make your changes below. They will appear on your portfolio after saving.</p></div><label class="website-editor-label" for="websiteEditorValue">Text content</label><textarea id="websiteEditorValue" class="website-editor-textarea" rows="7"></textarea><div class="website-editor-hint"><span>✧</span> Your changes are saved securely to your portfolio.</div><div class="website-editor-actions"><button type="button" class="website-editor-cancel">Cancel</button><button type="button" class="website-editor-save">Save changes <span>→</span></button></div><div class="website-editor-status" aria-live="polite"></div></div>';
+  document.body.appendChild(modal);
+  const close=()=>{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true')};
+  modal.querySelector('.website-editor-close').addEventListener('click',close);
+  modal.querySelector('.website-editor-cancel').addEventListener('click',close);
+  modal.addEventListener('click',e=>{if(e.target===modal)close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))close()});
+  modal.querySelector('.website-editor-save').addEventListener('click',async()=>{
+   if(!window.dgAdminActive)return;
+   const field=modal.querySelector('#websiteEditorValue'),save=modal.querySelector('.website-editor-save'),status=modal.querySelector('.website-editor-status');
+   const updated=field.value;const key=modal.dataset.contentKey;const target=document.querySelector('[data-admin-content-key="'+key+'"]');
+   if(!target)return;
+   const previous=target.textContent;const hadValue=Object.prototype.hasOwnProperty.call(portfolioCustomText,key);const oldValue=portfolioCustomText[key];
+   target.textContent=updated;portfolioCustomText[key]=updated;save.disabled=true;status.textContent='Saving your changes…';
+   try{await saveContent();status.textContent='Saved successfully.';setTimeout(close,550)}
+   catch(error){target.textContent=previous;if(hadValue)portfolioCustomText[key]=oldValue;else delete portfolioCustomText[key];status.textContent=error.message||'Could not save. Please try again.'}
+   finally{save.disabled=false}
+  });
+ }
+ modal.dataset.contentKey=el.dataset.adminContentKey;
+ modal.querySelector('#websiteEditorValue').value=el.textContent.trim();
+ modal.querySelector('.website-editor-status').textContent='';
+ modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');
+ setTimeout(()=>modal.querySelector('#websiteEditorValue').focus(),120);
 }
 
 async function saveContent(){if(!window.dgAdminActive)throw Error('Please sign in as admin.');const r=await fetch('/api/content',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile:portfolioProfile,projects,customText:portfolioCustomText,sections:portfolioSections})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not save changes.');$('adminSaveStatus').textContent='Changes saved successfully.'}
