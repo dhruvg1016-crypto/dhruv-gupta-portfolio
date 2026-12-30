@@ -785,8 +785,11 @@ test("AI profiling samples at most 20,000 rows and reports the sample size", () 
 
 test("SQL workspace provides local SQLite import, dataset packaging, query and exports", () => {
   const sql = fs.readFileSync(new URL("../dataflow-sql.js", import.meta.url), "utf8");
-  assert.match(html, /id="history"[\s\S]*id="sqlWorkspacePanel"/);\n  assert.doesNotMatch(html, /data-view="sql"/);
-  assert.match(html, /id="sqlEditor"/);\n  assert.match(html, /id="sqlDataUpload"/);\n  assert.match(html, /id="sqlSendToCleaning"/);
+  assert.match(html, /id="history"[\s\S]*id="sqlWorkspacePanel"/);
+  assert.doesNotMatch(html, /data-view="sql"/);
+  assert.match(html, /id="sqlEditor"/);
+  assert.match(html, /id="sqlDataUpload"/);
+  assert.match(html, /id="sqlSendToCleaning"/);
   assert.match(html, /id="sqlBuildDb"/);
   assert.match(html, /id="sqlFileInput"/);
   assert.match(html, /id="sqlDownloadDb"/);
@@ -796,7 +799,9 @@ test("SQL workspace provides local SQLite import, dataset packaging, query and e
   assert.match(sql, /SELECT|WITH/);
   assert.match(sql, /INSERT\|UPDATE\|DELETE/);
   assert.match(sql, /dataflow-query-results\.csv/);
-  assert.match(sql, /dataflow-local-database\.sqlite/);\n  assert.match(sql, /b\.parseFile\(file\)/);\n  assert.match(sql, /acceptQueryResult\(last\.columns,last\.values/);
+  assert.match(sql, /dataflow-local-database\.sqlite/);
+  assert.match(sql, /b\.parseFile\(file\)/);
+  assert.match(sql, /acceptQueryResult\(last\.columns,last\.values/);
   new vm.Script(sql);
 });
 test("SQL workspace documents local-only processing and read-only query restrictions", () => {
