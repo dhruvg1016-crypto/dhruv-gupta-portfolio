@@ -133,7 +133,7 @@ export default {
             properties: {
               label: { type: "string" },
               explanation: { type: "string" },
-              operation: { type: "string", enum: ["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum"] },
+              operation: { type: "string", enum: ["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum", "total_count", "total_average", "total_min", "total_max", "total_distinct_count", "group_min", "group_max", "group_distinct_count"] },
               metricColumn: { type: "string" },
               groupBy: { type: "string" },
               limit: { type: "integer" }
@@ -151,7 +151,7 @@ export default {
         "Only use exact column names from the supplied schema. Never invent, rename or approximate a column.",
         "If a requested metric or grouping column is unclear, if multiple columns are plausible, or if a needed date column is missing, ask a concise clarification question and return no tasks.",
         "Do not assume that price alone is sales. If the dataset has quantity and unit price but no total amount, ask before multiplying them.",
-        "Supported operations: total_sum (sum a numeric column); group_sum (sum a numeric column by one category); group_count (count records by one category); group_average (average a numeric column by one category); top_n (rank categories by sum of a numeric column, limit 1 to 100); monthly_sum (sum a numeric column by month using a strict ISO date column).",
+        "Supported operations: total_sum (sum a numeric column); total_count (count all rows); total_average, total_min and total_max (summarize one numeric column); total_distinct_count (count unique nonblank values in one column); group_sum, group_average, group_min and group_max (summarize a numeric column by one category); group_count (count records by one category); group_distinct_count (count unique nonblank metric values by one category); top_n (rank categories by sum of a numeric column, limit 1 to 100); monthly_sum (sum a numeric column by month using a strict ISO date column).",
         "For monthly analysis, use monthly_sum only when there is one clearly identified date column and one numeric metric column. If the date column or metric is ambiguous, ask. Do not use monthly_sum for ambiguous or mixed date formats; ask the user to standardize dates first. Yearly analysis is not supported; ask for clarification.",
         "Do not propose filters, joins, charts, forecasting, profit calculations, or other unsupported operations.",
         "Use groupBy as an exact category/date column name, or empty string when not needed. Use metricColumn as an exact numeric column name, or empty string for group_count. Use limit 0 except top_n.",
@@ -183,13 +183,16 @@ export default {
       try { plan = JSON.parse(outputText); } catch { return reply(502, { error: "The AI returned an incomplete plan. Please try again with a clearer request." }); }
       if (!plan || !Array.isArray(plan.tasks) || !Array.isArray(plan.questions) || typeof plan.reply !== "string") return reply(502, { error: "The AI returned an invalid plan. Please try again." });
       const invalidTask = plan.tasks.some(task => {
-        if (!task || !["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum"].includes(task.operation)) return true;
-        const needsMetric = task.operation !== "group_count";
-        const needsGroup = task.operation !== "total_sum";
-        if (needsMetric && (!allowedColumns.has(task.metricColumn) || columnTypes.get(task.metricColumn) !== "Numeric")) return true;
+        const operations = ["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum", "total_count", "total_average", "total_min", "total_max", "total_distinct_count", "group_min", "group_max", "group_distinct_count"];
+        if (!task || !operations.includes(task.operation)) return true;
+        const noMetric = ["group_count", "total_count"].includes(task.operation);
+        const needsMetric = !noMetric;
+        const grouped = ["group_sum", "group_count", "group_average", "top_n", "monthly_sum", "group_min", "group_max", "group_distinct_count"].includes(task.operation);
+        const numericMetric = ["total_sum", "group_sum", "group_average", "top_n", "monthly_sum", "total_average", "total_min", "total_max", "group_min", "group_max"].includes(task.operation);
+        if (needsMetric && (!allowedColumns.has(task.metricColumn) || (numericMetric && columnTypes.get(task.metricColumn) !== "Numeric"))) return true;
         if (!needsMetric && task.metricColumn !== "") return true;
-        if (needsGroup && !allowedColumns.has(task.groupBy)) return true;
-        if (!needsGroup && task.groupBy !== "") return true;
+        if (grouped && !allowedColumns.has(task.groupBy)) return true;
+        if (!grouped && task.groupBy !== "") return true;
         if (task.operation === "monthly_sum" && columnTypes.get(task.groupBy) !== "Date") return true;
         if (task.operation === "top_n" && (!Number.isInteger(task.limit) || task.limit < 1 || task.limit > 100)) return true;
         if (task.operation !== "top_n" && task.limit !== 0) return true;
