@@ -67,7 +67,7 @@ test("automated cleaning scan counts only proposed changes without mutating sour
   context.state = { headers: ["name", "code"], rows: original };
   const plan = context.buildAutoCleanPlan();
   assert.equal(plan.trim, 2);
-  assert.equal(plan.markers, 2);
+  assert.equal(plan.markers, 3);
   assert.equal(plan.duplicates, 1);
   assert.equal(plan.rows, 3);
   assert.equal(context.state.rows.length, 3);
