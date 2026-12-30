@@ -561,3 +561,286 @@ test("Cloudflare Worker module parses and exports its fetch handler", async () =
   const worker = await import("../worker.js");
   assert.equal(typeof worker.default.fetch, "function");
 });
+
+test("intelligent model package includes reusable source rows, relationship diagnostics and bridge design notes", () => {
+  assert.match(html, /dataflow-portable-model-package/);
+  assert.match(html, /Download complete model package/);
+  assert.match(html, /headers:source\?source\.headers:\[\]/);
+  assert.match(html, /rows:source\?source\.rows:\[\]/);
+  assert.match(html, /function imRelationshipDiagnostics/);
+  assert.match(html, /leftOnlyKeys:leftOnly/);
+  assert.match(html, /rightOnlyKeys:rightOnly/);
+  assert.match(html, /bridgeTablePlans/);
+  assert.match(html, /design_recommendation_not_materialized/);
+  assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
+});
+test("intelligent modelling export controls remain separate and source-safe", () => {
+  assert.match(html, /Download SQL schema/);
+  assert.match(html, /Download table data \(CSV\)/);
+  assert.match(html, /Download Excel workbook/);
+  assert.match(html, /source data is not changed/i);
+});
+
+test("business understanding and BI planner captures context, field dictionary, KPI candidates and questions", () => {
+  assert.match(html, /Business understanding & BI planning/);
+  assert.match(html, /biBusiness/);
+  assert.match(html, /biIndustry/);
+  assert.match(html, /biObjective/);
+  assert.match(html, /function biAnalyse/);
+  assert.match(html, /fieldDictionary/);
+  assert.match(html, /kpiCandidates/);
+  assert.match(html, /businessQuestions/);
+  assert.match(html, /dataflow-business-intelligence-blueprint/);
+  assert.match(html, /Download BI blueprint/);
+});
+test("BI planner explains uncertainty and does not claim verified business meaning", () => {
+  assert.match(html, /heuristic — confirm with a domain expert/);
+  assert.match(html, /not business-validated/);
+  assert.match(html, /No dashboard file or live database connection is generated/);
+  assert.match(html, /No external AI or model service receives dataset rows/);
+});
+
+
+test("business knowledge library supports reusable approved field and KPI definitions", () => {
+  for (const id of ["biKnowledge", "biKnowledgeDataset", "biKnowledgeField", "biKnowledgeMeaning", "biKnowledgeKpi", "biKnowledgeAggregation", "biKnowledgeDefinition", "biKnowledgeSave", "biKnowledgeExport", "biKnowledgeImportFile", "biKnowledgeList"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing semantic knowledge control: " + id);
+  }
+  assert.match(html, /dataflow-business-knowledge-v1/);
+  assert.match(html, /localStorage\.setItem/);
+  assert.match(html, /localStorage\.getItem/);
+  assert.match(html, /function biSaveKnowledgeEntry/);
+  assert.match(html, /function biImportKnowledge/);
+  assert.match(html, /function biExportKnowledge/);
+  assert.match(html, /approvedKpis/);
+  assert.match(html, /user-approved semantic definition/);
+  assert.match(html, /No dataset rows are stored in this knowledge library/);
+});
+test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
+  const start = html.indexOf("function biNormKey");
+  const end = html.indexOf("function biExportKnowledge", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = { localStorage: { getItem: () => null }, $: () => ({ textContent: "" }) };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.biValidateKnowledge=biValidateKnowledge;", ctx);
+  const valid = { format: "dataflow-business-knowledge", version: 1, definitions: [{ field: "net_sales", meaning: "Net sales after returns", kpiName: "Net sales", aggregation: "sum" }] };
+  assert.equal(ctx.biValidateKnowledge(valid).definitions[0].aggregation, "sum");
+  assert.throws(() => ctx.biValidateKnowledge({ ...valid, definitions: [{ ...valid.definitions[0], aggregation: "run arbitrary code" }] }), /invalid field, meaning or aggregation/);
+  assert.throws(() => ctx.biValidateKnowledge({ ...valid, version: 99 }), /not a supported/);
+});
+
+
+test("Data Analyst Academy teaches cleaning, transformation, aggregation and modelling", () => {
+  assert.match(html, /data-view="academy"/);
+  assert.match(html, /id="academy"/);
+  assert.match(html, /DATA ANALYST KNOWLEDGE CENTRE/);
+  for (const topic of ["cleaning", "transformation", "aggregation", "modelling"]) {
+    assert.match(html, new RegExp(topic + ":\\{title:"));
+  }
+  for (const id of ["academyTitle", "academySubtitle", "academyConcepts", "academyWorkflow", "academyMistakes", "academyExample", "academyQuestion", "academyChoices", "academyFeedback"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing academy element " + id);
+  }
+  assert.match(html, /function academyRender/);
+  assert.match(html, /average of averages/i);
+  assert.match(html, /referential integrity/);
+  assert.match(html, /A join to a supposedly unique customer dimension should not multiply order rows/);
+  assert.match(html, /A KPI needs a business objective, formula, population, filters, time period, owner, target/);
+});
+test("Data Analyst Academy provides complete knowledge paths and quiz metadata", () => {
+  const start=html.indexOf("var academyLessons=");
+  const end=html.indexOf("function academyRender",start);
+  assert.ok(start>=0 && end>start);
+  const ctx={};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start,end)+";this.academyLessons=academyLessons;",ctx);
+  for(const key of ["cleaning","transformation","aggregation","modelling"]) {
+    assert.ok(ctx.academyLessons[key].concepts.length>=5);
+    assert.ok(ctx.academyLessons[key].workflow.length>=5);
+    assert.ok(ctx.academyLessons[key].mistakes.length>=4);
+    assert.equal(ctx.academyLessons[key].choices.length,3);
+    assert.ok(ctx.academyLessons[key].answer>=0 && ctx.academyLessons[key].answer<3);
+  }
+});
+
+test("stage-aware AI advisor supports all analyst workflow areas and uses saved semantic definitions", () => {
+  for (const stage of ["overall", "cleaning", "transformation", "aggregation", "modelling", "business"]) {
+    assert.match(html, new RegExp('<option value="' + stage + '">'));
+  }
+  for (const stage of ["cleaning", "transformation", "aggregation", "modelling"]) {
+    assert.match(html, new RegExp('data-ai-stage="' + stage + '"'));
+  }
+  assert.match(html, /AI recommendations/);
+  assert.match(html, /requires your approval before changing data/i);
+  assert.match(html, /stage:\$\("assistantStage"\)\.value/);
+  assert.match(html, /businessKnowledge:window\.dataflowBusinessKnowledge/);
+  assert.match(html, /forColumns:function\(names\)/);
+});
+test("AI connection check and Worker status endpoint expose configuration without revealing secrets", async () => {
+  assert.match(html, /assistantCheckConnection/);
+  assert.match(html, /api\/data-assistant\/status/);
+  const worker = await import("../worker.js");
+  const allowed = new Request("https://worker.test/api/data-assistant/status", { headers: { origin: "https://deploy-preview-48--dhruv-gupta-portfolio-tr4t.netlify.app" } });
+  const response = await worker.default.fetch(allowed, {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { configured: false, model: "gpt-4o-mini" });
+  const blocked = new Request("https://worker.test/api/data-assistant/status", { headers: { origin: "https://untrusted.example" } });
+  const denied = await worker.default.fetch(blocked, {});
+  assert.equal(denied.status, 403);
+});
+test("intelligent modelling uses the real modelling workspace and requires explicit relationship selection", () => {
+  assert.match(html, /window\.dataflowModelWorkspace=\{getSources:function\(\)\{return modelSources\}/);
+  assert.match(html, /modelSources=modelWorkspace\.getSources\(\)/);
+  assert.match(html, /modelCommonColumns=modelWorkspace\.getCommonColumns\(\)/);
+  assert.match(html, /modelWorkspace\.setAnalysis\(relations,multiModelDefinition\)/);
+  assert.match(html, /check\.checked=false;r\.accepted=false/);
+  assert.doesNotMatch(html, /addEventListener\("click",analyseMultipleDatasets\)/);
+});
+test("AI Worker validates stage-specific guidance and prevents non-aggregation execution tasks", async () => {
+  const worker = await import("../worker.js");
+  const source = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
+  assert.match(source, /invalidGuidance/);
+  assert.match(source, /stage !== "aggregation" && plan\.tasks\.length > 0/);
+  assert.match(source, /requiresApproval/);
+  assert.match(source, /ALLOWED_ORIGINS/);
+  assert.equal(typeof worker.default.fetch, "function");
+});
+
+
+test("aggregation offers standard defaults and fully manual local calculation controls", () => {
+  for (const id of ["manualAggregationWorkbench", "manualAggPreset", "manualAggOperation", "manualAggMetric", "manualAggGroup", "manualAggLimit", "manualAggRun", "manualAggOutput"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing local aggregation control: " + id);
+  }
+  assert.match(html, /Standard defaults/);
+  assert.match(html, /Manual setup/);
+  assert.match(html, /function applyManualAggPreset/);
+  assert.match(html, /op\.value=dimension\?"group_sum":date\?"monthly_sum":"total_sum"/);
+  assert.match(html, /function runManualAggregation/);
+  assert.match(html, /buildAssistantTask\(task\)/);
+  assert.match(html, /refreshManualAggregationColumns\(\)/);
+});
+test("AI endpoint rate limiter blocks requests after its configured rolling window limit", async () => {
+  const { LoginGuard } = await import("../worker.js");
+  const data = new Map();
+  const storage = { get: async key => data.get(key), put: async (key, value) => data.set(key, value), delete: async key => data.delete(key) };
+  const limiter = new LoginGuard({ storage });
+  const check = () => limiter.fetch(new Request("https://guard/ai-check?key=hashed-ip")).then(r => r.json());
+  const hit = () => limiter.fetch(new Request("https://guard/ai-hit?key=hashed-ip", { method: "POST" })).then(r => r.json());
+  assert.equal((await check()).blocked, false);
+  for (let i = 0; i < 30; i++) await hit();
+  const blocked = await check();
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.remaining, 0);
+});
+test("DataFlow mode choices preserve existing safe defaults and manual review controls", () => {
+  assert.match(html, /data-view="cleaning"/);
+  assert.match(html, /data-goto="basic"/);
+  assert.match(html, /data-goto="clean"/);
+  assert.match(html, /Apply recommended changes/);
+  assert.match(html, /Preview changes and undo applied actions/);
+  assert.match(html, /Relationships — select those to include/);
+  assert.match(html, /Confirm model & export JSON/);
+});
+
+
+test("AI cleaning and transformation proposals are local, profiled, previewed and explicitly approved", () => {
+  assert.match(html, /function assistantQualityProfile\(\)/);
+  assert.match(html, /numericConvertible:numericConvertible/);
+  assert.match(html, /booleanConvertible:booleanConvertible/);
+  assert.match(html, /profile:assistantQualityProfile\(\)/);
+  assert.match(html, /function previewAssistantChanges\(\)/);
+  assert.match(html, /function renderAssistantChangePreview\(\)/);
+  assert.match(html, /function applyAssistantChanges\(\)/);
+  assert.match(html, /Preview AI changes/);
+  assert.match(html, /Apply reviewed changes/);
+  assert.match(html, /your dataset has not changed/i);
+  assert.match(html, /source rows and cell values stay in this browser/i);
+  assert.match(html, /AI-assisted /);
+});
+test("AI Worker restricts cleaning and transformation to allow-listed operations and validates fields", async () => {
+  const worker = await import("../worker.js");
+  const source = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  for (const op of ["trim_whitespace", "normalize_missing_markers", "remove_empty_rows", "deduplicate_exact_rows", "convert_numeric", "normalize_boolean", "lowercase", "uppercase", "title_case", "replace_exact", "replace_contains", "round_numeric"]) {
+    assert.ok(source.includes('"' + op + '"'), "missing supported AI change operation " + op);
+  }
+  assert.match(source, /changeOperations\[stage\]/);
+  assert.match(source, /invalidChanges/);
+  assert.match(source, /allowedColumns\.has\(change\.column\)/);
+  assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
+  assert.match(source, /qualityProfile: profile/);
+  assert.ok(source.includes("sampledRows: Number.isSafeInteger(body.profile.sampledRows)"));
+  assert.equal(typeof worker.default.fetch, "function");
+});
+test("AI change preview blocks identifier numeric conversion and unsafe mixed-value conversions", () => {
+  assert.match(html, /id\|code\|zip\|postal\|phone\|mobile\|account\|sku\|ssn/);
+  assert.match(html, /some\(function\(v\)\{return numericValue\(v\)===null\}\)/);
+  assert.match(html, /recognized yes\/no value/);
+  assert.match(html, /contains non-numeric values/);
+});
+
+
+test("AI profiling samples at most 20,000 rows and reports the sample size", () => {
+  assert.ok(html.includes("slice(0,20000)"));
+  assert.ok(html.includes("sampledRows:sample.length"));
+});
+
+test("SQL workspace provides local SQLite import, dataset packaging, query and exports", () => {
+  const sql = fs.readFileSync(new URL("../dataflow-sql.js", import.meta.url), "utf8");
+  assert.match(html, /id="history"[\s\S]*id="sqlWorkspacePanel"/);
+  assert.doesNotMatch(html, /data-view="sql"/);
+  assert.match(html, /id="sqlEditor"/);
+  assert.match(html, /id="sqlDataUpload"/);
+  assert.match(html, /id="sqlSendToCleaning"/);
+  assert.match(html, /id="sqlBuildDb"/);
+  assert.match(html, /id="sqlFileInput"/);
+  assert.match(html, /id="sqlDownloadDb"/);
+  assert.match(sql, /sql-wasm\.js/);
+  assert.match(sql, /new lib\.Database/);
+  assert.match(sql, /new Uint8Array\(r\.result\)/);
+  assert.match(sql, /SELECT|WITH/);
+  assert.match(sql, /INSERT\|UPDATE\|DELETE/);
+  assert.match(sql, /dataflow-query-results\.csv/);
+  assert.match(sql, /dataflow-local-database\.sqlite/);
+  assert.match(sql, /b\.parseFile\(file\)/);
+  assert.match(sql, /acceptQueryResult\(last\.columns,last\.values/);
+  new vm.Script(sql);
+});
+test("SQL workspace documents local-only processing and read-only query restrictions", () => {
+  assert.match(html, /temporary SQLite database in this browser/);
+  assert.match(html, /Read-only · SELECT \/ WITH/);
+  assert.match(html, /Live connections to remote MySQL \/ PostgreSQL \/ SQL Server databases are not enabled yet/);
+  assert.match(html, /show up to 5,000 preview rows and support CSV export or transfer of up to 100,000 rows/);
+});
+
+test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggregate order", () => {
+  const exportPanel = html.indexOf('id="sqlWorkspacePanel"');
+  const historyView = html.indexOf('id="history"');
+  assert.ok(historyView >= 0 && exportPanel > historyView);
+  assert.doesNotMatch(html, /data-view="sql"/);
+  const importStep = html.indexOf("01 / IMPORT");
+  const cleanStep = html.indexOf("02 / PREPARE");
+  const modelStep = html.indexOf("03 / MODEL");
+  const aggregateStep = html.indexOf("04 / AGGREGATE");
+  assert.ok(importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
+  assert.match(html, /acceptQueryResult:function/);
+  assert.match(html, /Continue to Data Modelling/);
+  assert.match(html, /Continue to Data Aggregation/);
+});
+
+test("DataFlow connects import, preparation, modelling and aggregation in sequence", () => {
+  const importStep = html.indexOf('data-view="data"><span class="ico">▦</span>01 · Data Import');
+  const cleanStep = html.indexOf('data-view="cleaning"><span class="ico">✧</span>02 · Cleaning & Transformation');
+  const modelStep = html.indexOf('data-view="model"><span class="ico">◇</span>03 · Data Modelling');
+  const aggregateStep = html.indexOf('data-view="aggregation"><span class="ico">▤</span>04 · Data Aggregation');
+  assert.ok(importStep >= 0 && importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
+  assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"cleaning"\)/);
+  assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
+  assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
+  assert.match(html, /id="aggregationDatasetSelect"/);
+  assert.match(html, /function renderAggregation\(\)[\s\S]*?modelSources\.forEach\(function\(source,index\)/);
+  assert.match(html, /picker\.onchange=function\(\)\{var index=Number\(picker\.value\);if\(Number\.isInteger\(index\)\)useModelSourceForAggregation\(index\)\}/);
+  assert.match(html, /function useModelSourceForAggregation\(index\)[\s\S]*?state\.rows=clone\(source\.rows\)[\s\S]*?state\.headers=source\.headers\.slice\(\)[\s\S]*?go\("aggregation"\)/);
+  assert.match(html, /STEP 03 · STRUCTURE YOUR DATA/);
+  assert.match(html, /STEP 04 · ANSWER A BUSINESS QUESTION/);
+  assert.match(html, /if\(id==="model"\)\{renderModelSources\(\);if\(modelSources\.length&&!multiModelDefinition&&\$\("autoModelBtn"\)\)\$\("autoModelBtn"\)\.click\(\)\}/);
+  assert.match(html, /Continue to Data Modelling →/);
+});

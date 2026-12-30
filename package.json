@@ -5,6 +5,9 @@
   "dependencies": {
     "@netlify/blobs": "^8.2.0"
   },
+  "devDependencies": {
+    "wrangler": "^4.135.0"
+  },
   "scripts": {
     "test": "node --test"
   }
