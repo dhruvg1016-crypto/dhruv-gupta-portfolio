@@ -103,7 +103,8 @@ test("popup HTML includes review preview and custom validation controls", () => 
 });
 
 test("embedded popup JavaScript parses", () => {
-  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
-  assert.ok(scripts.length > 0);
-  for (const script of scripts) new vm.Script(script[1]);
+  const scriptStart = html.indexOf("<script>");
+  const scriptEnd = html.indexOf("</script>", scriptStart);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
+  new vm.Script(html.slice(scriptStart + 8, scriptEnd));
 });
