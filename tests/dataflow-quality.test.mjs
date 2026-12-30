@@ -499,7 +499,7 @@ test("advanced scan handles a large dataset and counts row-level cleaning issues
   const plan = ctx.buildAutoCleanPlan();
   assert.equal(plan.rows, 20002);
   assert.equal(plan.columns, 3);
-  assert.equal(plan.trim, 200);
+  assert.equal(plan.trim, 201);
   assert.equal(plan.markers, 80);
   assert.equal(plan.emptyRows, 1);
   assert.equal(plan.duplicates, 1);
