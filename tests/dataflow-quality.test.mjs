@@ -402,5 +402,5 @@ test("advanced transformation UI exposes expanded text and numeric operations", 
   }
   assert.match(html, /advancedPrecision/);
   assert.match(html, /regular expression pattern/i);
-  assert.match(html, /Extract digits from/);
+  assert.match(html, /Extracted digits from/);
 });
