@@ -107,15 +107,20 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/data-assistant") {
-      if (request.method !== "POST") return json(405, { error: "Method not allowed" }, { allow: "POST" });
-      if (!sameOrigin(request)) return json(403, { error: "Invalid request origin." });
-      if (!env.OPENAI_API_KEY) return json(503, { error: "The AI assistant is not connected yet. The site owner must add the OPENAI_API_KEY Worker secret before it can answer requests." });
+      const origin = request.headers.get("origin") || "";
+      const corsHeaders = { "access-control-allow-origin": "https://dhruvg1016-crypto.github.io", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "vary": "Origin" };
+      const reply = (status, payload) => json(status, payload, corsHeaders);
+      if (origin !== "https://dhruvg1016-crypto.github.io") return reply(403, { error: "Origin not allowed." });
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+      if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+      if (!env.OPENAI_API_KEY) return reply(503, { error: "The AI assistant is not connected yet. The site owner must add the OPENAI_API_KEY Worker secret before it can answer requests." });
       let body;
-      try { body = await request.json(); } catch { return json(400, { error: "Please send a valid analysis request." }); }
+      try { body = await request.json(); } catch { return reply(400, { error: "Please send a valid analysis request." }); }
       const prompt = String(body.prompt || "").trim();
       const schema = Array.isArray(body.schema) ? body.schema.slice(0, 100) : [];
-      if (!prompt || prompt.length > 2000 || !schema.length || schema.some(x => !x || typeof x.name !== "string" || x.name.length > 160 || typeof x.type !== "string")) return json(400, { error: "Enter a goal and load a dataset with valid column names first." });
+      if (!prompt || prompt.length > 2000 || !schema.length || schema.some(x => !x || typeof x.name !== "string" || x.name.length > 160 || typeof x.type !== "string")) return reply(400, { error: "Enter a goal and load a dataset with valid column names first." });
       const conversation = Array.isArray(body.conversation) ? body.conversation.slice(-8).map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String(m && m.content || "").slice(0, 2000) })) : [];
+      const columnTypes = new Map(schema.map(x => [x.name, x.type]));
       const allowedColumns = new Set(schema.map(x => x.name));
       const outputSchema = {
         type: "object", additionalProperties: false,
@@ -169,18 +174,31 @@ export default {
           })
         });
         aiResponse = await response.json().catch(() => ({}));
-        if (!response.ok) return json(502, { error: "The AI service could not build a plan right now. Please try again shortly." });
+        if (!response.ok) return reply(502, { error: "The AI service could not build a plan right now. Please try again shortly." });
       } catch {
-        return json(502, { error: "The AI service could not be reached. Check the Worker configuration and try again." });
+        return reply(502, { error: "The AI service could not be reached. Check the Worker configuration and try again." });
       }
       const outputText = (aiResponse.output || []).flatMap(item => item && item.type === "message" ? (item.content || []).filter(part => part && part.type === "output_text").map(part => part.text) : []).join("");
       let plan;
-      try { plan = JSON.parse(outputText); } catch { return json(502, { error: "The AI returned an incomplete plan. Please try again with a clearer request." }); }
-      if (!plan || !Array.isArray(plan.tasks) || !Array.isArray(plan.questions) || typeof plan.reply !== "string") return json(502, { error: "The AI returned an invalid plan. Please try again." });
-      if (plan.tasks.some(task => !task || !["total_sum", "group_sum", "group_count", "group_average", "top_n"].includes(task.operation) || (task.metricColumn && !allowedColumns.has(task.metricColumn)) || (task.groupBy && !allowedColumns.has(task.groupBy)))) {
-        return json(502, { error: "The AI selected a column or operation that does not match your dataset. Please rephrase your request." });
+      try { plan = JSON.parse(outputText); } catch { return reply(502, { error: "The AI returned an incomplete plan. Please try again with a clearer request." }); }
+      if (!plan || !Array.isArray(plan.tasks) || !Array.isArray(plan.questions) || typeof plan.reply !== "string") return reply(502, { error: "The AI returned an invalid plan. Please try again." });
+      const invalidTask = plan.tasks.some(task => {
+        if (!task || !["total_sum", "group_sum", "group_count", "group_average", "top_n", "monthly_sum"].includes(task.operation)) return true;
+        const needsMetric = task.operation !== "group_count";
+        const needsGroup = task.operation !== "total_sum";
+        if (needsMetric && (!allowedColumns.has(task.metricColumn) || columnTypes.get(task.metricColumn) !== "Numeric")) return true;
+        if (!needsMetric && task.metricColumn !== "") return true;
+        if (needsGroup && !allowedColumns.has(task.groupBy)) return true;
+        if (!needsGroup && task.groupBy !== "") return true;
+        if (task.operation === "monthly_sum" && columnTypes.get(task.groupBy) !== "Date") return true;
+        if (task.operation === "top_n" && (!Number.isInteger(task.limit) || task.limit < 1 || task.limit > 100)) return true;
+        if (task.operation !== "top_n" && task.limit !== 0) return true;
+        return false;
+      });
+      if (invalidTask || (plan.questions.length && plan.tasks.length)) {
+        return reply(502, { error: "The AI selected a column, calculation or operation that does not safely match your dataset. Please rephrase your request." });
       }
-      return json(200, { plan: { reply: plan.reply.slice(0, 700), summary: String(plan.summary || "").slice(0, 500), questions: plan.questions.slice(0, 3).map(x => String(x).slice(0, 300)), tasks: plan.tasks.slice(0, 8) } });
+      return reply(200, { plan: { reply: plan.reply.slice(0, 700), summary: String(plan.summary || "").slice(0, 500), questions: plan.questions.slice(0, 3).map(x => String(x).slice(0, 300)), tasks: plan.tasks.slice(0, 8) } });
     }
     if (url.pathname === "/api/workshop") {
       const stub = env.PORTFOLIO_CONTENT.get(env.PORTFOLIO_CONTENT.idFromName("portfolio-content"));
