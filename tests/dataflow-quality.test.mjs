@@ -599,3 +599,31 @@ test("BI planner explains uncertainty and does not claim verified business meani
   assert.match(html, /No dashboard file or live database connection is generated/);
   assert.match(html, /No external AI or model service receives dataset rows/);
 });
+
+
+test("business knowledge library supports reusable approved field and KPI definitions", () => {
+  for (const id of ["biKnowledge", "biKnowledgeDataset", "biKnowledgeField", "biKnowledgeMeaning", "biKnowledgeKpi", "biKnowledgeAggregation", "biKnowledgeDefinition", "biKnowledgeSave", "biKnowledgeExport", "biKnowledgeImportFile", "biKnowledgeList"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing semantic knowledge control: " + id);
+  }
+  assert.match(html, /dataflow-business-knowledge-v1/);
+  assert.match(html, /localStorage\.setItem/);
+  assert.match(html, /localStorage\.getItem/);
+  assert.match(html, /function biSaveKnowledgeEntry/);
+  assert.match(html, /function biImportKnowledge/);
+  assert.match(html, /function biExportKnowledge/);
+  assert.match(html, /approvedKpis/);
+  assert.match(html, /user-approved semantic definition/);
+  assert.match(html, /No dataset rows are stored in this knowledge library/);
+});
+test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
+  const start = html.indexOf("function biNormKey");
+  const end = html.indexOf("function biExportKnowledge", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = { localStorage: { getItem: () => null }, $: () => ({ textContent: "" }) };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.biValidateKnowledge=biValidateKnowledge;", ctx);
+  const valid = { format: "dataflow-business-knowledge", version: 1, definitions: [{ field: "net_sales", meaning: "Net sales after returns", kpiName: "Net sales", aggregation: "sum" }] };
+  assert.equal(ctx.biValidateKnowledge(valid).definitions[0].aggregation, "sum");
+  assert.throws(() => ctx.biValidateKnowledge({ ...valid, definitions: [{ ...valid.definitions[0], aggregation: "run arbitrary code" }] }), /invalid field, meaning or aggregation/);
+  assert.throws(() => ctx.biValidateKnowledge({ ...valid, version: 99 }), /not a supported/);
+});
