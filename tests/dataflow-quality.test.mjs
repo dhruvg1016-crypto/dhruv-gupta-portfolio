@@ -446,3 +446,9 @@ test("row filtering supports two conditions with AND or OR logic", () => {
 test("dataset merge offers left, inner, right and full join modes", () => {
   for (const label of ["Left join", "Inner join", "Right join", "Full join"]) assert.ok(html.includes(label));
 });
+
+test("advanced reshape workbench exposes pivot and unpivot controls", () => {
+  for (const id of ["reshapeWorkbench", "reshapeMode", "reshapeKey", "reshapeCategory", "reshapeValue", "reshapeAgg", "reshapeColumns", "reshapeAttributeName", "reshapeValueName", "reshapePreviewBtn", "reshapeApplyBtn"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.match(html, /Pivot · categories become columns/);
+  assert.match(html, /Unpivot · columns become rows/);
+});
