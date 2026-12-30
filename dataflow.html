@@ -191,6 +191,20 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    </div>
    <div class="toolbar"><button class="btn primary" id="autoModelBtn">Analyse datasets & build model</button><button class="btn" id="clearModelSources">Clear modelling workspace</button></div>
    <div id="multiModelOutput"><div class="empty">Your combined model and relationship suggestions will appear here.</div></div>
+   <article class="panel" id="businessIntelligence" style="margin-top:14px">
+    <div class="panel-title"><h2>Business understanding & BI planning</h2><span class="pill good">Local analysis</span></div>
+    <p class="tiny muted">Describe the business context so DataFlow can translate technical fields into business questions, KPI candidates and a BI implementation plan. Suggestions are evidence-based starting points, not verified business facts.</p>
+    <div class="grid2">
+     <label class="field"><span>Business / organisation</span><input id="biBusiness" placeholder="e.g. Retail store, online marketplace"></label>
+     <label class="field"><span>Industry / domain</span><input id="biIndustry" placeholder="e.g. Retail, healthcare, education"></label>
+     <label class="field"><span>Main business objective</span><input id="biObjective" placeholder="e.g. Improve sales and customer retention"></label>
+     <label class="field"><span>Reporting audience</span><input id="biAudience" placeholder="e.g. Owner, sales manager, analyst"></label>
+    </div>
+    <label class="field" style="margin-top:8px"><span>Business rules and definitions (optional)</span><textarea id="biRules" rows="3" placeholder="Define what counts as revenue, a completed order, an active customer, returns, targets, fiscal year, etc. Do not include confidential personal information."></textarea></label>
+    <div class="toolbar"><button class="btn primary" id="biAnalyseBtn">Understand business & plan BI</button><button class="btn" id="biExportBtn" disabled>Download BI blueprint</button></div>
+    <div id="biOutput" class="empty">Add datasets, run modelling, then describe your business context to generate a business interpretation and BI plan.</div>
+    <div class="note" style="margin-top:10px"><b>Learning centre:</b> A KPI is a measurable result tied to a business objective. A metric is a measurement; a dimension is how you break it down (such as date, product or region). Grain describes what one row represents. A relationship connects records between tables. Confirm definitions with the business owner before publishing.</div>
+   </article>
    <div class="note">DataFlow automatically matches columns with the same name, ignoring spaces, underscores and punctuation, then checks value overlap and key uniqueness. Review and accept suggested relationships before export. Manual mapping is optional for differently named columns. DataFlow does not silently merge files or invent joins.</div>
   </article>
 
@@ -996,6 +1010,60 @@ function imRender(profiles,relations,star){
  var validation=document.createElement("div");validation.className="note";validation.style.marginTop="10px";
  validation.textContent="Model validation: "+imValidation(profiles,relations).join(" ");host.appendChild(validation);
 }
+
+var biLastBlueprint=null;
+function biSafeNumber(v){if(v===null||v===undefined||String(v).trim()==="")return null;var n=Number(String(v).replace(/[$,£€₹% ]/g,""));return Number.isFinite(n)?n:null}
+function biClassify(name){
+ var n=String(name).toLowerCase().replace(/[^a-z0-9]+/g," ");
+ if(/revenue|sales|amount|price|cost|profit|margin|value|total|tax|discount|quantity|qty|units/.test(n))return "Potential business measure";
+ if(/date|time|month|year|day|created|updated/.test(n))return "Time dimension";
+ if(/customer|client|member|buyer/.test(n))return "Customer dimension";
+ if(/product|item|sku|category|brand/.test(n))return "Product dimension";
+ if(/region|country|city|state|store|location|territory/.test(n))return "Geography dimension";
+ if(/order|invoice|transaction|payment|shipment/.test(n))return "Transaction identifier / process field";
+ if(/id|key|code|number|no$/.test(n))return "Possible identifier";
+ return "Unclassified business field";
+}
+function biAnalyse(){
+ if(!modelSources.length){toast("Add datasets to the modelling workspace first.");return}
+ var profiles=modelSources.map(imProfile),business=$("biBusiness").value.trim(),industry=$("biIndustry").value.trim(),objective=$("biObjective").value.trim(),audience=$("biAudience").value.trim(),rules=$("biRules").value.trim();
+ var fields=[],kpis=[],questions=[],caveats=[];
+ modelSources.forEach(function(source,idx){
+  var profile=profiles[idx],dateCols=profile.columns.filter(function(c){return c.type==="Date"}),numeric=profile.columns.filter(function(c){return c.type==="Numeric"}),dims=profile.columns.filter(function(c){return c.type!=="Numeric"&&c.type!=="Date"});
+  profile.columns.forEach(function(c){fields.push({dataset:source.name,field:c.name,detectedType:c.type,businessInterpretation:biClassify(c.name),confidence:"heuristic — confirm with a domain expert"})});
+  numeric.forEach(function(c){
+   var name=c.name,low=name.toLowerCase(),agg=/price|rate|average|avg|margin|percent|pct/.test(low)?"average":"sum";
+   var metric=/revenue|sales|amount|total/.test(low)?"Potential sales / value KPI":/profit|margin/.test(low)?"Potential profitability KPI":/cost|expense/.test(low)?"Potential cost KPI":/quantity|qty|units/.test(low)?"Potential volume KPI":"Candidate numeric metric";
+   kpis.push({dataset:source.name,metric:name,calculation:agg,interpretation:metric,definition:"Confirm currency, units, status filters, returns, tax and aggregation rules before use.",status:"candidate — not business-validated"});
+   if(dims.length)questions.push({dataset:source.name,question:"How does "+name+" vary by "+dims[0].name+"?",businessPurpose:"Compare performance across a business segment.",requiredFields:[name,dims[0].name]});
+   if(dateCols.length)questions.push({dataset:source.name,question:"What is the trend in "+name+" over "+dateCols[0].name+"?",businessPurpose:"Identify trends and seasonality.",requiredFields:[name,dateCols[0].name]});
+  });
+  if(!numeric.length)caveats.push(source.name+": no numeric columns confidently detected; confirm whether numeric values are stored as text or require a custom metric.");
+  if(!dateCols.length)caveats.push(source.name+": no date field detected; time-series reporting may require a date field.");
+  if(!profile.keys.length)caveats.push(source.name+": no high-confidence candidate key detected; grain and deduplication need review.");
+  if(!dims.length)caveats.push(source.name+": no categorical dimension confidently detected.");
+ });
+ if(!kpis.length)caveats.push("No numeric KPI candidates detected. Define a business metric manually after checking field types and source meaning.");
+ if(!objective)caveats.push("Business objective not provided. KPI prioritisation cannot be aligned to a specific decision.");
+ if(!rules)caveats.push("No business rules supplied. Revenue, order status, cancellations, returns and fiscal-period definitions remain unknown.");
+ var uniqQuestions=[];questions.forEach(function(q){if(!uniqQuestions.some(function(x){return x.question===q.question&&x.dataset===q.dataset}))uniqQuestions.push(q)});
+ var blueprint={format:"dataflow-business-intelligence-blueprint",version:1,generatedAt:new Date().toISOString(),businessContext:{business:business||null,industry:industry||null,objective:objective||null,audience:audience||null,businessRules:rules||null},datasetSummary:profiles.map(function(p){return {dataset:p.name,rows:p.rows,columns:p.columns.length,candidateKeys:p.keys.map(function(k){return k.columns}),suggestedTableRole:p.role,grain:"One source row per input record — confirm against the business process."}}),fieldDictionary:fields,kpiCandidates:kpis,businessQuestions:uniqQuestions,biImplementationPlan:["Confirm business definitions and KPI formulas with stakeholders.","Validate source grain, keys, duplicates, missing values and join behaviour.","Review model relationships and filter direction before building reports.","Build measures using approved definitions; do not sum ratios or unit prices without checking their meaning.","Create overview, trend, segment and detail report pages based on the audience's decisions.","Reconcile totals against trusted operational or finance reports before publication."],learningNotes:{metric:"A metric is a measurable value; a KPI is a metric tied to an objective and target.",dimension:"A dimension is a descriptive lens such as date, product, customer or region.",grain:"Grain states exactly what one row represents; establish it before defining relationships.",measure:"Additive measures can often be summed; ratios, rates and unit prices usually need weighted or context-aware calculations.",relationship:"Validate key uniqueness, orphan rows, filter direction and row multiplication before trusting joined totals."},caveats:caveats,limitations:["Interpretations are generated from column names, inferred types and supplied context; they are not proof of business meaning.","No external AI or model service receives dataset rows through this local BI planner.","No dashboard file or live database connection is generated."]};
+ biLastBlueprint=blueprint;
+ var host=$("biOutput");host.innerHTML="";
+ function heading(t){var h=document.createElement("h3");h.textContent=t;h.style.marginTop="14px";host.appendChild(h)}
+ function para(t){var p=document.createElement("p");p.className="tiny muted";p.textContent=t;host.appendChild(p)}
+ heading("Business interpretation");para((business||"Your organisation")+" · "+(industry||"Industry not specified")+" · Objective: "+(objective||"Not specified")+" · Audience: "+(audience||"Not specified"));
+ heading("Dataset understanding");profiles.forEach(function(p){para(p.name+": "+p.rows+" rows, "+p.columns.length+" fields. Suggested role: "+p.role.replace(/_/g," ")+". Grain assumption: one input row. Validate this with the process owner.")});
+ heading("Field dictionary");fields.forEach(function(f){para(f.dataset+" · "+f.field+" ("+f.detectedType+"): "+f.businessInterpretation+" — "+f.confidence+".")});
+ heading("KPI candidates");if(!kpis.length)para("No safe KPI candidates were identified.");kpis.forEach(function(k){para(k.dataset+" · "+k.metric+" — "+k.interpretation+". Suggested aggregation: "+k.calculation+". "+k.definition)});
+ heading("Business questions to investigate");if(!uniqQuestions.length)para("Add numeric measures and descriptive dimensions to generate question suggestions.");uniqQuestions.slice(0,30).forEach(function(q){para(q.dataset+" · "+q.question+" — "+q.businessPurpose)});
+ heading("Recommended BI implementation");blueprint.biImplementationPlan.forEach(function(x){para("• "+x)});
+ heading("Review before trusting results");if(!caveats.length)para("No automatic caveats were raised; this does not replace stakeholder validation.");caveats.forEach(function(x){para("• "+x)});
+ $("biExportBtn").disabled=false;
+ toast("Business interpretation and BI blueprint created. Review all suggested definitions.");
+}
+$("biAnalyseBtn").addEventListener("click",biAnalyse);
+$("biExportBtn").addEventListener("click",function(){if(!biLastBlueprint){toast("Generate the BI blueprint first.");return}download("dataflow-business-intelligence-blueprint.json",new Blob([JSON.stringify(biLastBlueprint,null,2)],{type:"application/json"}));toast("BI blueprint downloaded.")});
 function imAnalyse(){
  if(!modelSources.length){toast("Add at least one prepared dataset first.");return}
  try{
