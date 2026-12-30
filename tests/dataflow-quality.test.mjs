@@ -752,7 +752,7 @@ test("AI cleaning and transformation proposals are local, profiled, previewed an
   assert.match(html, /function applyAssistantChanges\(\)/);
   assert.match(html, /Preview AI changes/);
   assert.match(html, /Apply reviewed changes/);
-  assert.match(html, /Your dataset has not changed/);
+  assert.match(html, /your dataset has not changed/i);
   assert.match(html, /source rows and cell values stay in this browser/i);
   assert.match(html, /AI-assisted /);
 });
