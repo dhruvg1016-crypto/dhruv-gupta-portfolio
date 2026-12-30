@@ -143,7 +143,7 @@ test("row filters are preview-only and provide beginner-friendly conditions", ()
 test("quality report can be downloaded directly from the quality page", () => {
   assert.match(html, /Download quality report/);
   assert.match(html, /data-export="report"/);
-  assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
+  assert.match(html, /DataFlow Studio Quality Report/);
 });
 
 test("data quality page explains detected cleaning issues and cautious treatments", () => {
@@ -302,4 +302,16 @@ test("saved DataFlow projects validate version, columns and original/current row
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, schemaVersion: 2 }), /version is not supported/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, headers: ["name", "name"] }), /unique/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...payload, rows: [{ name: "Ada" }] }), /do not match/);
+  const renamed = { ...payload, headers: ["display_name"], originalHeaders: ["name"], rows: [{ display_name: "Ada" }], original: [{ name: "Ada" }] };
+  assert.equal(ctx.normalizeProjectPayload(renamed).original[0].name, "Ada");
+});
+
+test("quality reports include before-and-after metrics, validation and activity exports", () => {
+  assert.match(html, /function buildQualityReport\(\)/);
+  assert.match(html, /function reportCSVRows\(report\)/);
+  assert.match(html, /data-export="report-json"/);
+  assert.match(html, /data-export="report-csv"/);
+  assert.match(html, /data-export="report-pdf"/);
+  assert.match(html, /before:before,after:after/);
+  assert.match(html, /validation:\{rules:/);
 });
