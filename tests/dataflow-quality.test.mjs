@@ -286,3 +286,20 @@ test("advanced transformations split, combine, sort and safely convert columns",
   assert.throws(() => ctx.transformDatasetAdvanced([{ age: "unknown" }], ["age"], { action: "number", column: "age" }), /not valid numbers/);
   assert.throws(() => ctx.transformDatasetAdvanced(rows, ["full", "age", "city"], { action: "split", column: "full", delimiter: "", name: "first, last" }), /delimiter/);
 });
+
+test("saved DataFlow projects validate version, columns and original/current rows", () => {
+  const start = html.indexOf("function normalizeProjectPayload");
+  const end = html.indexOf("function saveProject", start);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.normalizeProjectPayload=normalizeProjectPayload;", ctx);
+  const payload = { projectType: "dataflow-studio", schemaVersion: 1, fileName: "people.csv", headers: ["name", "age"], original: [{ name: "Ada", age: "36" }], rows: [{ name: "Ada", age: 36 }], actions: [{ label: "Convert", detail: "age to number" }] };
+  const result = ctx.normalizeProjectPayload(payload);
+  assert.deepEqual(Array.from(result.headers), ["name", "age"]);
+  assert.equal(result.rows[0].age, 36);
+  assert.equal(result.original[0].age, "36");
+  assert.equal(result.actions[0].label, "Convert");
+  assert.throws(() => ctx.normalizeProjectPayload({ ...payload, schemaVersion: 2 }), /version is not supported/);
+  assert.throws(() => ctx.normalizeProjectPayload({ ...payload, headers: ["name", "name"] }), /unique/);
+  assert.throws(() => ctx.normalizeProjectPayload({ ...payload, rows: [{ name: "Ada" }] }), /do not match/);
+});
