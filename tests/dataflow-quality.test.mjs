@@ -452,3 +452,27 @@ test("advanced reshape workbench exposes pivot and unpivot controls", () => {
   assert.match(html, /Pivot · categories become columns/);
   assert.match(html, /Unpivot · columns become rows/);
 });
+
+test("large CSV parsing and row conversion handle 100,000 records", () => {
+  const start = html.indexOf("function parseCSV");
+  const end = html.indexOf("function loadFile", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.parseCSV=parseCSV;this.rowsFromMatrix=rowsFromMatrix;", ctx);
+  const count = 100000;
+  const lines = ["id,name,amount"];
+  for (let i = 1; i <= count; i++) lines.push(i + ",Person " + i + "," + (i * 1.25));
+  const matrix = ctx.parseCSV(lines.join("\n"));
+  const parsed = ctx.rowsFromMatrix(matrix);
+  assert.equal(parsed.rows.length, count);
+  assert.equal(parsed.headers.length, 3);
+  assert.equal(parsed.rows[0].id, "1");
+  assert.equal(parsed.rows[count - 1].name, "Person " + count);
+});
+test("large dataset import enforces the documented 25 MB, one-million-row and 10,000-column limits", () => {
+  assert.match(html, /up to 25 MB · up to 1 million rows/);
+  assert.match(html, /file\.size>25\*1024\*1024/);
+  assert.match(html, /parsed\.headers\.length>10000/);
+  assert.match(html, /parsed\.rows\.length>1000000/);
+});
