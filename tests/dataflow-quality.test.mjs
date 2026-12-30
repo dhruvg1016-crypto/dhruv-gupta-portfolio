@@ -785,7 +785,7 @@ test("AI profiling samples at most 20,000 rows and reports the sample size", () 
 
 test("SQL workspace provides local SQLite import, dataset packaging, query and exports", () => {
   const sql = fs.readFileSync(new URL("../dataflow-sql.js", import.meta.url), "utf8");
-  assert.match(html, /id="history"[\s\S]*id="sqlWorkspacePanel"/);
+  assert.match(html, /id="data"[\s\S]*id="sqlWorkspacePanel"/);
   assert.doesNotMatch(html, /data-view="sql"/);
   assert.match(html, /id="sqlEditor"/);
   assert.match(html, /id="sqlDataUpload"/);
@@ -811,10 +811,11 @@ test("SQL workspace documents local-only processing and read-only query restrict
   assert.match(html, /show up to 5,000 preview rows and support CSV export or transfer of up to 100,000 rows/);
 });
 
-test("DataFlow keeps SQL extraction in Data export and follows clean-model-aggregate order", () => {
-  const exportPanel = html.indexOf('id="sqlWorkspacePanel"');
-  const historyView = html.indexOf('id="history"');
-  assert.ok(historyView >= 0 && exportPanel > historyView);
+test("DataFlow keeps SQL extraction and exports inside Data Import and follows clean-model-aggregate order", () => {
+  const importView = html.indexOf('id="data"');
+  const sqlPanel = html.indexOf('id="sqlWorkspacePanel"');
+  const cleanView = html.indexOf('id="cleaning"');
+  assert.ok(importView >= 0 && sqlPanel > importView && cleanView > sqlPanel);
   assert.doesNotMatch(html, /data-view="sql"/);
   const importStep = html.indexOf("01 / IMPORT");
   const cleanStep = html.indexOf("02 / PREPARE");
