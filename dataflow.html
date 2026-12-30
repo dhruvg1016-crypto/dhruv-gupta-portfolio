@@ -161,6 +161,22 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
     <div id="aggregationChat" class="action-list" aria-live="polite" style="min-height:90px;max-height:250px;overflow:auto;margin:12px 0"><div class="empty">Import and prepare a dataset, then describe the result you need.</div></div>
     <form id="aggregationForm" class="formrow" style="align-items:stretch"><textarea id="aggregationPrompt" class="field" rows="3" maxlength="2000" placeholder="I want total sales by region and average sales by product…" aria-label="Describe the aggregation you need" style="flex:1;resize:vertical"></textarea><button class="btn primary" id="aggregationSend" type="submit">Build plan ↗</button></form>
     <div id="aggregationPlan" style="margin-top:14px"></div><div id="aggregationResults" style="margin-top:14px"></div>
+     <article class="panel" id="manualAggregationWorkbench" style="margin-top:14px">
+      <div class="panel-title"><h2>Standard defaults or manual aggregation</h2><span class="pill">Runs locally · no AI needed</span></div>
+      <p class="tiny muted">Choose a standard suggested setup or configure every calculation yourself. Review the result before exporting; the prepared source rows are not changed.</p>
+      <div class="formrow">
+       <select id="manualAggPreset" class="field" aria-label="Aggregation setup mode"><option value="standard">Standard defaults</option><option value="manual">Manual setup</option></select>
+       <select id="manualAggOperation" class="field" aria-label="Aggregation operation"><option value="">Choose calculation</option><option value="total_sum">Total sum</option><option value="total_count">Count all rows</option><option value="total_average">Overall average</option><option value="total_min">Overall minimum</option><option value="total_max">Overall maximum</option><option value="total_distinct_count">Distinct count</option><option value="group_sum">Sum by category</option><option value="group_count">Count rows by category</option><option value="group_average">Average by category</option><option value="group_min">Minimum by category</option><option value="group_max">Maximum by category</option><option value="group_distinct_count">Distinct count by category</option><option value="top_n">Top categories</option><option value="monthly_sum">Monthly total</option></select>
+      </div>
+      <div class="formrow" style="margin-top:8px">
+       <select id="manualAggMetric" class="field" aria-label="Metric column"><option value="">Choose metric column</option></select>
+       <select id="manualAggGroup" class="field" aria-label="Grouping or date column"><option value="">Choose grouping column</option></select>
+       <input id="manualAggLimit" class="field" type="number" min="1" max="100" value="5" aria-label="Top N limit" style="max-width:100px">
+       <button class="btn primary" id="manualAggRun">Run local aggregation</button>
+      </div>
+      <p class="tiny muted" id="manualAggHelp">Standard defaults select the first numeric measure and first suitable dimension when available. You can change every field.</p>
+      <div id="manualAggOutput" class="tiny muted" aria-live="polite">Choose a dataset to configure a local aggregation.</div>
+     </article>
    </article>
    <article class="panel"><div class="panel-title"><h2>Available calculations</h2><span class="pill">Review first</span></div><div class="history">
     <div class="history-item"><div><b>Summaries</b><small>Total, average, minimum, maximum and record count.</small></div></div>
@@ -822,6 +838,33 @@ function renderAggregationPlan(){var host=$("aggregationPlan");host.innerHTML=""
 function renderAggregationResults(){var host=$("aggregationResults");host.innerHTML="";if(!aggregationResults.length)return;var h=document.createElement("h3");h.textContent="Aggregation results";host.appendChild(h);aggregationResults.forEach(function(result){var wrap=document.createElement("div");wrap.className="assistant-task";var title=document.createElement("b");title.textContent=result.label;wrap.appendChild(title);var table=document.createElement("div");table.className="assistant-table";var t=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");result.headers.forEach(function(col){var th=document.createElement("th");th.textContent=col;tr.appendChild(th)});thead.appendChild(tr);t.appendChild(thead);var body=document.createElement("tbody");result.rows.slice(0,30).forEach(function(row){var line=document.createElement("tr");result.headers.forEach(function(col){var td=document.createElement("td");td.textContent=typeof row[col]==="number"?Number(row[col]).toLocaleString(undefined,{maximumFractionDigits:2}):String(row[col]??"");line.appendChild(td)});body.appendChild(line)});t.appendChild(body);table.appendChild(t);wrap.appendChild(table);var note=document.createElement("small");note.textContent=result.rows.length+" result row(s)"+(result.rows.length>30?" · showing first 30":"");wrap.appendChild(note);host.appendChild(wrap)});var downloadBtn=document.createElement("button");downloadBtn.className="btn";downloadBtn.textContent="Download aggregation results (JSON)";downloadBtn.addEventListener("click",function(){download("dataflow-aggregation-results.json",new Blob([JSON.stringify({source:state.fileName,generatedAt:new Date().toISOString(),results:aggregationResults},null,2)],{type:"application/json"}))});host.appendChild(downloadBtn)}
 $("aggregationForm").addEventListener("submit",async function(event){event.preventDefault();var prompt=$("aggregationPrompt").value.trim();if(!prompt)return;if(!requireData())return;aggregationAddMessage("user",prompt);$("aggregationPrompt").value="";$("aggregationSend").disabled=true;$("aggregationStatus").textContent="Building a safe plan…";aggregationPlan=null;aggregationResults=[];$("aggregationPlan").innerHTML="";$("aggregationResults").innerHTML="";try{var response=await fetch("https://dhruvg1016-crypto-port.1016.workers.dev/api/data-assistant",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,conversation:aggregationMessages.slice(-8),schema:assistantSchema(),rowCount:state.rows.length,stage:"aggregation",businessKnowledge:window.dataflowBusinessKnowledge?window.dataflowBusinessKnowledge.forColumns(state.headers):[]})});var payload=await response.json().catch(function(){return {error:"The AI service returned an unreadable response."}});if(!response.ok)throw Error(payload.error||"The AI assistant is unavailable.");if(!payload.plan||!Array.isArray(payload.plan.tasks)||!Array.isArray(payload.plan.questions))throw Error("The AI returned an incomplete plan.");aggregationPlan=payload.plan;aggregationAddMessage("assistant",aggregationPlan.reply||"Review the proposed aggregation below.");renderAggregationPlan();$("aggregationStatus").textContent=aggregationPlan.questions.length?"Needs clarification":"Plan ready for review"}catch(error){aggregationAddMessage("assistant",error.message||"Could not build an aggregation plan.");$("aggregationStatus").textContent="Service unavailable"}finally{$("aggregationSend").disabled=false}});
 $("aggregationPrompt").addEventListener("keydown",function(event){if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("aggregationForm").requestSubmit()}});
+function manualAggGrouped(op){return ["group_sum","group_count","group_average","group_min","group_max","group_distinct_count","top_n","monthly_sum"].includes(op)}
+function manualAggNeedsMetric(op){return !["group_count","total_count"].includes(op)}
+function refreshManualAggregationColumns(){
+ var metric=$("manualAggMetric"),group=$("manualAggGroup"),oldM=metric.value,oldG=group.value;metric.innerHTML="<option value=''>Choose metric column</option>";group.innerHTML="<option value=''>Choose grouping/date column</option>";
+ state.headers.forEach(function(h){var m=document.createElement("option");m.value=h;m.textContent=h+" · "+inferProfileType(state.rows.slice(0,2000).map(function(r){return r[h]}));metric.appendChild(m);var g=document.createElement("option");g.value=h;g.textContent=h;group.appendChild(g)});
+ if(state.headers.includes(oldM))metric.value=oldM;if(state.headers.includes(oldG))group.value=oldG;
+}
+function applyManualAggPreset(){
+ var preset=$("manualAggPreset").value,op=$("manualAggOperation"),metric=$("manualAggMetric"),group=$("manualAggGroup");
+ if(preset==="manual"){op.value="";metric.value="";group.value="";$("manualAggHelp").textContent="Manual setup: choose the exact operation, metric and grouping columns. No assumptions are applied.";return}
+ var types=assistantSchema(),numeric=types.find(function(x){return x.type==="Numeric"}),dimension=types.find(function(x){return x.type!=="Numeric"&&x.type!=="Date"}),date=types.find(function(x){return x.type==="Date"});
+ if(numeric){op.value=dimension?"group_sum":"total_sum";metric.value=numeric.name;group.value=dimension?dimension.name:date?date.name:""}
+ else{op.value="total_count";metric.value="";group.value=""}
+ $("manualAggHelp").textContent="Standard default suggestion only: "+(numeric?(dimension?"sum "+numeric.name+" by "+dimension.name:"sum "+numeric.name):"count records")+". Confirm that this matches your business question.";
+}
+function runManualAggregation(){
+ if(!requireData())return;var op=$("manualAggOperation").value,metric=$("manualAggMetric").value,group=$("manualAggGroup").value;
+ if(!op){toast("Choose an aggregation operation.");return}
+ if(manualAggNeedsMetric(op)&&!metric){toast("Choose a metric column.");return}
+ if(manualAggGrouped(op)&&!group){toast("Choose a grouping or date column.");return}
+ if(["total_sum","total_average","total_min","total_max","group_sum","group_average","group_min","group_max","top_n","monthly_sum"].includes(op)&&metric&&inferProfileType(state.rows.slice(0,2000).map(function(r){return r[metric]}))!=="Numeric"){toast("Choose a numeric metric for this calculation.");return}
+ var task={label:"Manual "+op.replace(/_/g," "),operation:op,metricColumn:manualAggNeedsMetric(op)?metric:"",groupBy:manualAggGrouped(op)?group:"",limit:op==="top_n"?Math.max(1,Math.min(100,Number($("manualAggLimit").value)||5)):0};
+ try{aggregationResults=[buildAssistantTask(task)];renderAggregationResults();$("manualAggOutput").textContent="Completed locally from "+fmt(state.rows.length)+" source rows. The prepared dataset was not modified.";toast("Manual aggregation completed.")}catch(e){$("manualAggOutput").textContent=e.message||"Aggregation could not be completed.";toast(e.message||"Aggregation failed.")}
+}
+$("manualAggPreset").addEventListener("change",applyManualAggPreset);
+$("manualAggOperation").addEventListener("change",function(){var op=this.value;$("manualAggMetric").disabled=!manualAggNeedsMetric(op);$("manualAggGroup").disabled=!manualAggGrouped(op);$("manualAggLimit").style.display=op==="top_n"?"":"none";});
+$("manualAggRun").addEventListener("click",runManualAggregation);
 function runAggregationPlan(){if(!aggregationPlan||aggregationPlan.questions.length||!aggregationPlan.tasks.length)return;try{aggregationResults=aggregationPlan.tasks.map(buildAssistantTask);renderAggregationResults();$("aggregationStatus").textContent="Aggregation complete";toast("Aggregation completed. The prepared dataset was not changed.")}catch(error){aggregationAddMessage("assistant","I stopped before calculating: "+error.message);$("aggregationStatus").textContent="Plan needs correction"}}
 var modelSources=[];var modelSuggestions=[];var multiModelDefinition=null;var modelCommonColumns=[];
  window.dataflowModelWorkspace={getSources:function(){return modelSources},getCommonColumns:function(){return modelCommonColumns},setAnalysis:function(suggestions,definition){modelSuggestions=suggestions;multiModelDefinition=definition}};
@@ -845,7 +888,7 @@ $("modelFiles").addEventListener("change",function(){addModelFiles(this.files)})
 // The intelligent modelling engine in the following script owns this button.
 $("clearModelSources").addEventListener("click",function(){modelSources=[];modelSuggestions=[];multiModelDefinition=null;modelCommonColumns=[];refreshCommonColumnControls();renderModelSources();$("multiModelOutput").innerHTML="<div class='empty'>Modelling workspace cleared. Your prepared dataset remains unchanged.</div>"});
 renderModelSources();refreshCommonColumnControls();
-updateShapeControls();updateReshapeControls();updateAll();renderAggregation();
+refreshManualAggregationColumns();applyManualAggPreset();updateShapeControls();updateReshapeControls();updateAll();renderAggregation();
 })();
 
 function populatePrepColumns(){var s=$("prepColumn");if(!s)return;var old=s.value;s.innerHTML="<option value=''>Choose column</option>";state.headers.forEach(function(h){var o=document.createElement("option");o.value=h;o.textContent=h;s.appendChild(o)});if(state.headers.includes(old))s.value=old}
