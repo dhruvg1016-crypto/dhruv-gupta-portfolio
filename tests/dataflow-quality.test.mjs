@@ -73,3 +73,37 @@ test("automated cleaning scan counts only proposed changes without mutating sour
   assert.equal(context.state.rows.length, 3);
   assert.equal(context.state.rows[0].name, " Alice ");
 });
+
+test("smart scan flags numeric IQR outliers and mixed date formats without changing values", () => {
+  const fnStart = html.indexOf("function buildAutoCleanPlan");
+  const fnEnd = html.indexOf("function renderAutoCleanPlan", fnStart);
+  vm.runInContext(html.slice(fnStart, fnEnd), context);
+  const rows = [
+    { amount: 1, date: "2026-01-01" },
+    { amount: 2, date: "2026-01-02" },
+    { amount: 2, date: "01/03/2026" },
+    { amount: 3, date: "01/04/2026" },
+    { amount: 4, date: "2026-01-05" },
+    { amount: 100, date: "2026-01-06" }
+  ];
+  context.state = { headers: ["amount", "date"], rows };
+  const plan = context.buildAutoCleanPlan();
+  assert.equal(plan.outliers, 1);
+  assert.equal(plan.mixedDates, 1);
+  assert.equal(context.state.rows[5].amount, 100);
+});
+
+test("popup HTML includes review preview and custom validation controls", () => {
+  for (const id of ["validationColumn", "validationRule", "validationValue", "addValidationRule", "runValidationBtn", "exportFailedRowsBtn", "validationResults"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /Before → after preview/);
+  assert.match(html, /Potential numeric outliers/);
+  assert.match(html, /Mixed date formats/);
+});
+
+test("embedded popup JavaScript parses", () => {
+  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+  assert.ok(scripts.length > 0);
+  for (const script of scripts) new vm.Script(script[1]);
+});
