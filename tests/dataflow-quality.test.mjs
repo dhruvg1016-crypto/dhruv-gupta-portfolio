@@ -660,3 +660,47 @@ test("Data Analyst Academy provides complete knowledge paths and quiz metadata",
     assert.ok(ctx.academyLessons[key].answer>=0 && ctx.academyLessons[key].answer<3);
   }
 });
+
+test("stage-aware AI advisor supports all analyst workflow areas and uses saved semantic definitions", () => {
+  for (const stage of ["overall", "cleaning", "transformation", "aggregation", "modelling", "business"]) {
+    assert.match(html, new RegExp('<option value="' + stage + '">'));
+  }
+  for (const stage of ["cleaning", "transformation", "aggregation", "modelling"]) {
+    assert.match(html, new RegExp('data-ai-stage="' + stage + '"'));
+  }
+  assert.match(html, /AI recommendations/);
+  assert.match(html, /requires your approval before changing data/i);
+  assert.match(html, /stage:\$\("assistantStage"\)\.value/);
+  assert.match(html, /businessKnowledge:window\.dataflowBusinessKnowledge/);
+  assert.match(html, /forColumns:function\(names\)/);
+});
+test("AI connection check and Worker status endpoint expose configuration without revealing secrets", async () => {
+  assert.match(html, /assistantCheckConnection/);
+  assert.match(html, /api\/data-assistant\/status/);
+  const worker = await import("../worker.js");
+  const allowed = new Request("https://worker.test/api/data-assistant/status", { headers: { origin: "https://deploy-preview-48--dhruv-gupta-portfolio-tr4t.netlify.app" } });
+  const response = await worker.default.fetch(allowed, {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { configured: false, model: "gpt-4o-mini" });
+  const blocked = new Request("https://worker.test/api/data-assistant/status", { headers: { origin: "https://untrusted.example" } });
+  const denied = await worker.default.fetch(blocked, {});
+  assert.equal(denied.status, 403);
+});
+test("intelligent modelling uses the real modelling workspace and requires explicit relationship selection", () => {
+  assert.match(html, /window\.dataflowModelWorkspace=\{getSources:function\(\)\{return modelSources\}/);
+  assert.match(html, /modelSources=modelWorkspace\.getSources\(\)/);
+  assert.match(html, /modelCommonColumns=modelWorkspace\.getCommonColumns\(\)/);
+  assert.match(html, /modelWorkspace\.setAnalysis\(relations,multiModelDefinition\)/);
+  assert.match(html, /check\.checked=false;r\.accepted=false/);
+  assert.doesNotMatch(html, /addEventListener\("click",analyseMultipleDatasets\)/);
+});
+test("AI Worker validates stage-specific guidance and prevents non-aggregation execution tasks", async () => {
+  const worker = await import("../worker.js");
+  const source = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
+  assert.match(source, /invalidGuidance/);
+  assert.match(source, /stage !== "aggregation" && plan\.tasks\.length > 0/);
+  assert.match(source, /requiresApproval/);
+  assert.match(source, /ALLOWED_ORIGINS/);
+  assert.equal(typeof worker.default.fetch, "function");
+});
