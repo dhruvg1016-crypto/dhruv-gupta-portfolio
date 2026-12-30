@@ -143,7 +143,7 @@ test("row filters are preview-only and provide beginner-friendly conditions", ()
 test("quality report can be downloaded directly from the quality page", () => {
   assert.match(html, /Download quality report/);
   assert.match(html, /data-export="report"/);
-  assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
+  assert.match(html, /DataFlow Studio Quality Report/);
 });
 
 test("data quality page explains detected cleaning issues and cautious treatments", () => {
