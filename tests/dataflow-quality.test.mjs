@@ -740,3 +740,38 @@ test("DataFlow mode choices preserve existing safe defaults and manual review co
   assert.match(html, /Relationships — select those to include/);
   assert.match(html, /Confirm model & export JSON/);
 });
+
+
+test("AI cleaning and transformation proposals are local, profiled, previewed and explicitly approved", () => {
+  assert.match(html, /function assistantQualityProfile\(\)/);
+  assert.match(html, /numericConvertible:numericConvertible/);
+  assert.match(html, /booleanConvertible:booleanConvertible/);
+  assert.match(html, /profile:assistantQualityProfile\(\)/);
+  assert.match(html, /function previewAssistantChanges\(\)/);
+  assert.match(html, /function renderAssistantChangePreview\(\)/);
+  assert.match(html, /function applyAssistantChanges\(\)/);
+  assert.match(html, /Preview AI changes/);
+  assert.match(html, /Apply reviewed changes/);
+  assert.match(html, /Your dataset has not changed/);
+  assert.match(html, /source rows and cell values stay in this browser/i);
+  assert.match(html, /AI-assisted /);
+});
+test("AI Worker restricts cleaning and transformation to allow-listed operations and validates fields", async () => {
+  const worker = await import("../worker.js");
+  const source = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  for (const op of ["trim_whitespace", "normalize_missing_markers", "remove_empty_rows", "deduplicate_exact_rows", "convert_numeric", "normalize_boolean", "lowercase", "uppercase", "title_case", "replace_exact", "replace_contains", "round_numeric"]) {
+    assert.ok(source.includes('"' + op + '"'), "missing supported AI change operation " + op);
+  }
+  assert.match(source, /changeOperations\[stage\]/);
+  assert.match(source, /invalidChanges/);
+  assert.match(source, /allowedColumns\.has\(change\.column\)/);
+  assert.match(source, /approvedBusinessDefinitions: businessKnowledge/);
+  assert.match(source, /qualityProfile: profile/);
+  assert.equal(typeof worker.default.fetch, "function");
+});
+test("AI change preview blocks identifier numeric conversion and unsafe mixed-value conversions", () => {
+  assert.match(html, /id\|code\|zip\|postal\|phone\|mobile\|account\|sku\|ssn/);
+  assert.match(html, /some\(function\(v\)\{return numericValue\(v\)===null\}\)/);
+  assert.match(html, /recognized yes\/no value/);
+  assert.match(html, /contains non-numeric values/);
+});
