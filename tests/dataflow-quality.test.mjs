@@ -285,6 +285,19 @@ test("grouped summaries keep blank categories and empty numeric groups safe", ()
   assert.deepEqual(Array.from(result.rows, row => [row.category, row.Average]), [["(Blank)", ""], ["A", 2]]);
 });
 
+test("CSV export neutralizes spreadsheet formula injection in text values", () => {
+  const start = html.indexOf("function csvEscape");
+  const end = html.indexOf("function exportData", start);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ";this.csvEscape=csvEscape;", ctx);
+  assert.equal(ctx.csvEscape("=1+1"), "'=1+1");
+  assert.equal(ctx.csvEscape("  @SUM(A1:A2)"), "'  @SUM(A1:A2)");
+  assert.equal(ctx.csvEscape("-42"), "'-42");
+  assert.equal(ctx.csvEscape(-42), "-42");
+  assert.equal(ctx.csvEscape("ordinary text"), "ordinary text");
+});
+
 test("large-file guard and paginated preview remain in place", () => {
   assert.match(html, /25\*1024\*1024/);
   assert.match(html, /var PAGE_SIZE=100/);
