@@ -792,7 +792,7 @@ test("SQL workspace provides local SQLite import, dataset packaging, query and e
   assert.match(html, /id="sqlDownloadDb"/);
   assert.match(sql, /sql-wasm\.js/);
   assert.match(sql, /new lib\.Database/);
-  assert.match(sql, /new Uint8Array\(reader\.result\)/);
+  assert.match(sql, /new Uint8Array\(r\.result\)/);
   assert.match(sql, /SELECT|WITH/);
   assert.match(sql, /INSERT\|UPDATE\|DELETE/);
   assert.match(sql, /dataflow-query-results\.csv/);
