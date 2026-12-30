@@ -26,6 +26,5 @@ storage = "sqlite"
 type = "durable-object"
 storage = "sqlite"
 
-preview_urls = true
 
 [previews]
