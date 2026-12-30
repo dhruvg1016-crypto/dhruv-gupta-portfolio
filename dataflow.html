@@ -951,11 +951,23 @@ function imRender(profiles,relations,star){
   profiles.forEach(function(p){var source=modelSources.find(function(x){return x.name===p.name});if(!source)return;var rows=[source.headers.map(imCsvCell).join(",")];source.rows.forEach(function(row){rows.push(source.headers.map(function(h){return imCsvCell(row[h])}).join(","))});var safe=tableNamesForFile(p.table);download(safe+".csv",new Blob(["\\uFEFF"+rows.join("\\r\\n")],{type:"text/csv;charset=utf-8"}))});
   toast("CSV data exports started — one file per model table.");
  }
+ function imLoadXlsx(){return new Promise(function(resolve,reject){if(window.XLSX){resolve();return}var script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";script.onload=function(){window.XLSX?resolve():reject(Error("Excel library did not initialize."))};script.onerror=function(){reject(Error("Excel export library could not load. Check your connection and retry."))};document.head.appendChild(script)})}
+ function imExportXlsx(){
+  var button=xlsxBtn;button.disabled=true;button.textContent="Preparing Excel workbook…";
+  imLoadXlsx().then(function(){
+   var wb=XLSX.utils.book_new();
+   profiles.forEach(function(p){var source=modelSources.find(function(x){return x.name===p.name});if(!source)return;var matrix=[source.headers].concat(source.rows.map(function(row){return source.headers.map(function(h){return row[h]===undefined||row[h]===null?"":row[h]})}));var ws=XLSX.utils.aoa_to_sheet(matrix);var sheetName=tableNamesForFile(p.table).slice(0,31)||"Dataset";var base=sheetName,n=2;while(wb.SheetNames.includes(sheetName))sheetName=(base.slice(0,27)+"_"+n++).slice(0,31);XLSX.utils.book_append_sheet(wb,ws,sheetName)});
+   var modelRows=[["Source","Table","Suggested role","Rows","Candidate key"]];profiles.forEach(function(p){modelRows.push([p.name,p.table,p.role,p.rows,p.keys[0]?p.keys[0].columns.join(" + "):"Not established"])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(modelRows),"Model overview");
+   var relRows=[["From source","From columns","To source","To columns","Cardinality","Match coverage %","Included"]];relations.forEach(function(r){relRows.push([r.leftSource,r.leftColumns.join(" + "),r.rightSource,r.rightColumns.join(" + "),r.cardinality,r.coverage,r.accepted?"Yes":"No"])});XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(relRows),"Relationships");
+   XLSX.writeFile(wb,"dataflow-model-and-data.xlsx");toast("Excel workbook exported with one sheet per dataset plus model and relationship summaries.");
+  }).catch(function(e){toast(e.message||"Excel export failed.")}).finally(function(){button.disabled=false;button.textContent="Download Excel workbook"});
+ }
  function tableNamesForFile(name){return String(name||"dataset").replace(/[^a-z0-9_-]+/gi,"_").replace(/^_+|_+$/g,"")||"dataset"}
  var tools=document.createElement("div");tools.className="toolbar";tools.style.marginTop="10px";
  var sqlBtn=document.createElement("button");sqlBtn.className="btn";sqlBtn.textContent="Download SQL schema";sqlBtn.addEventListener("click",imExportSql);
  var csvBtn=document.createElement("button");csvBtn.className="btn";csvBtn.textContent="Download table data (CSV)";csvBtn.addEventListener("click",imExportCsv);
- tools.appendChild(sqlBtn);tools.appendChild(csvBtn);host.appendChild(tools);
+ var xlsxBtn=document.createElement("button");xlsxBtn.className="btn";xlsxBtn.textContent="Download Excel workbook";xlsxBtn.addEventListener("click",imExportXlsx);
+ tools.appendChild(sqlBtn);tools.appendChild(csvBtn);tools.appendChild(xlsxBtn);host.appendChild(tools);
  var validation=document.createElement("div");validation.className="note";validation.style.marginTop="10px";
  validation.textContent="Model validation: "+imValidation(profiles,relations).join(" ");host.appendChild(validation);
 }
