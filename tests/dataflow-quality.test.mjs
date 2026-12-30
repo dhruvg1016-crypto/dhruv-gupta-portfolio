@@ -518,7 +518,7 @@ test("DataFlow offers sample datasets, import feedback, session summary and mobi
 
 test("goal assistant is review-first, keeps calculations local and supports separate analysis exports", () => {
   for (const id of ["assistantForm", "assistantPrompt", "assistantChat", "assistantPlan", "assistantResults", "assistantStatus"]) assert.ok(html.includes('id="' + id + '"'));
-  assert.match(html, /Only your request and column names\/types go to the AI service/);
+  assert.match(html, /Your request, recent chat context and column names\/types go to the AI service/);
   assert.match(html, /function assistantSchema\(\)/);
   assert.match(html, /function runAssistantPlan\(\)/);
   assert.match(html, /function buildAssistantTask\(task\)/);
