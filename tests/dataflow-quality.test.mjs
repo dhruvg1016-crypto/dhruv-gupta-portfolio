@@ -713,6 +713,7 @@ test("aggregation offers standard defaults and fully manual local calculation co
   assert.match(html, /Standard defaults/);
   assert.match(html, /Manual setup/);
   assert.match(html, /function applyManualAggPreset/);
+  assert.match(html, /op\.value=dimension\?"group_sum":date\?"monthly_sum":"total_sum"/);
   assert.match(html, /function runManualAggregation/);
   assert.match(html, /buildAssistantTask\(task\)/);
   assert.match(html, /refreshManualAggregationColumns\(\)/);
