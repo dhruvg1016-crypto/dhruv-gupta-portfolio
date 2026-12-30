@@ -84,8 +84,8 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   <div class="steps" style="grid-template-columns:repeat(4,minmax(0,1fr))">
    <button class="step current" data-goto="data"><span class="number">01 / IMPORT</span><b>Upload data</b><span>Inspect rows and columns</span></button>
    <button class="step" data-goto="cleaning"><span class="number">02 / PREPARE</span><b>Clean & transform</b><span>Fix and shape the data</span></button>
-   <button class="step" data-goto="aggregation"><span class="number">03 / AGGREGATE</span><b>Answer a question</b><span>Review AI calculations</span></button>
-   <button class="step" data-goto="model"><span class="number">04 / MODEL</span><b>Build data model</b><span>Facts, dimensions, keys</span></button>
+   <button class="step" data-goto="model"><span class="number">03 / MODEL</span><b>Build data model</b><span>Facts, dimensions, keys</span></button>
+   <button class="step" data-goto="aggregation"><span class="number">04 / AGGREGATE</span><b>Answer a question</b><span>Review AI calculations</span></button>
   </div>
   <div class="metrics">
    <article class="metric"><div class="label">Rows</div><strong id="mRows">—</strong><small>Records in current dataset</small></article>
@@ -208,6 +208,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    </div>
    <div class="toolbar"><button class="btn primary" id="autoModelBtn">Analyse datasets & build model</button><button class="btn" id="clearModelSources">Clear modelling workspace</button></div>
    <div id="multiModelOutput"><div class="empty">Your combined model and relationship suggestions will appear here.</div></div>
+   <div class="toolbar" style="margin-top:12px"><button class="btn primary" data-goto="aggregation">Continue to Data Aggregation →</button></div>
    <article class="panel" id="businessIntelligence" style="margin-top:14px">
     <div class="panel-title"><h2>Business understanding & BI planning</h2><span class="pill good">Local analysis</span></div>
     <p class="tiny muted">Describe the business context so DataFlow can translate technical fields into business questions, KPI candidates and a BI implementation plan. Suggestions are evidence-based starting points, not verified business facts.</p>
@@ -255,7 +256,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
  <section class="view" id="basic">
   <div class="welcome"><div><div class="eyebrow">BASIC CLEANING · AUTOMATED</div><h1 class="heading">Prepare your dataset automatically.</h1><p class="sub">Upload a file to automatically scan it, apply safe default cleaning and standardise clearly identifiable data types. No setup is required.</p></div><div class="welcome-actions"><button class="btn primary" data-upload-mode="basic">＋ Upload dataset</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
   <article class="panel"><div class="panel-title"><h2>What Basic cleaning can do</h2><span class="pill good">Runs automatically on upload</span></div><p class="tiny muted">Basic Cleaning prepares common spreadsheet data problems for you, without asking you to configure every step.</p><div class="grid3"><div><b>1. Clean text</b><p class="tiny muted">Trim spaces at the start and end of text. Turn common NULL, (NULL), N/A and #N/A markers into consistent blank values.</p></div><div><b>2. Standardise values</b><p class="tiny muted">Convert clearly numeric columns to numbers. Standardise consistent Yes/No, Y/N and True/False columns to true/false.</p></div><div><b>3. Clean rows</b><p class="tiny muted">Remove completely blank rows and exact duplicate rows. The first copy of a duplicate is kept.</p></div></div><div class="note">Basic Cleaning does not guess or fill missing values, change date formats, or make assumptions about ambiguous columns. Your changes can be reversed with Undo.</div></article><article class="panel" style="margin-top:13px"><div class="panel-title"><h2>What transformations are available?</h2><span class="pill">More control in Advanced</span></div><p class="tiny muted">Basic Cleaning automatically standardises obvious number and yes/no values. For other changes, open Advanced Cleaning to choose exactly what should happen:</p><div class="grid3"><div><b>Change text</b><p class="tiny muted">Convert selected text to lowercase, UPPERCASE or Title Case. Find and replace text in a cell or inside text.</p></div><div><b>Organise columns</b><p class="tiny muted">Rename columns, remove unwanted columns, split one column into two, or combine two columns.</p></div><div><b>Organise rows and dates</b><p class="tiny muted">Sort rows, filter the preview, standardise dates using a format you select, and group rows with summary calculations.</p></div></div><div class="note">These extra transformations are user-selected in Advanced Cleaning; Basic Cleaning will not apply them automatically. Preview changes before applying them.</div></article>
-  <article class="panel" style="margin-top:13px"><div class="panel-title"><h2>Automatic preparation result</h2><span class="pill" id="basicStatus">Waiting for dataset</span></div><div id="basicSummary" class="empty">Upload a dataset to see what DataFlow scanned and prepared.</div><div class="toolbar"><button class="btn" data-goto="data">View dataset</button><button class="btn" data-goto="quality">Check data quality</button><button class="btn primary" data-goto="history">Export prepared dataset</button></div></article>
+  <article class="panel" style="margin-top:13px"><div class="panel-title"><h2>Automatic preparation result</h2><span class="pill" id="basicStatus">Waiting for dataset</span></div><div id="basicSummary" class="empty">Upload a dataset to see what DataFlow scanned and prepared.</div><div class="toolbar"><button class="btn" data-goto="data">View dataset</button><button class="btn" data-goto="quality">Check data quality</button><button class="btn primary" data-goto="history">Export prepared dataset</button><button class="btn" data-goto="model">Continue to Data Modelling →</button><button class="btn primary" data-goto="aggregation">Continue to Data Aggregation →</button></div></article>
  </section>
 
  <section class="view" id="clean">
@@ -341,6 +342,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    <div class="note">Review your dataset before applying an action. Every applied operation is added to History and can be undone.</div></article>
    <article class="panel"><div class="panel-title"><h2>Before you change data</h2><span class="pill good">Original preserved</span></div><div id="cleanSummary" class="empty">Import a dataset to see cleaning opportunities.</div><div class="toolbar"><button class="btn" data-goto="quality">Inspect data quality</button></div></article>
   </div>
+  <div class="toolbar" style="margin-top:16px"><button class="btn" data-goto="model">Continue to Data Modelling →</button><button class="btn primary" data-goto="aggregation">Continue to Data Aggregation →</button></div>
  </section>
 
  <section class="view" id="transform">
@@ -435,6 +437,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    <div id="reshapePreview" class="empty" aria-live="polite">Choose pivot or unpivot, configure the columns and preview the new shape before applying.</div>
   </article>
 
+  <div class="toolbar" style="margin-top:16px"><button class="btn" data-goto="model">Continue to Data Modelling →</button><button class="btn primary" data-goto="aggregation">Continue to Data Aggregation →</button></div>
  </section>
 
 
