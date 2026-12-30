@@ -841,4 +841,6 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   assert.match(html, /function useModelSourceForAggregation\(index\)[\s\S]*?state\.rows=clone\(source\.rows\)[\s\S]*?state\.headers=source\.headers\.slice\(\)[\s\S]*?go\("aggregation"\)/);
   assert.match(html, /STEP 03 · STRUCTURE YOUR DATA/);
   assert.match(html, /STEP 04 · ANSWER A BUSINESS QUESTION/);
+  assert.match(html, /if\(id==="model"\)\{renderModelSources\(\);if\(modelSources\.length&&!multiModelDefinition&&\$\("autoModelBtn"\)\)\$\("autoModelBtn"\)\.click\(\)\}/);
+  assert.match(html, /Continue to Data Modelling →/);
 });
