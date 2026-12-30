@@ -128,7 +128,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · MANUAL CONTROL</div><h1 class="heading">Clean with confidence.</h1><p class="sub">Choose a clear action, review the impact and keep every change reversible.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Transformation tools →</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Scan your dataset, review detected issues and apply safe fixes together.</p></div><span class="pill good">Review before applying</span></div>
-   <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Scan dataset</button><button class="btn" id="autoApplyBtn" disabled>Apply safe fixes</button></div><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Include exact duplicate removal (review first)</label></div>
+   <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Scan & build plan</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
    <div id="autoCleanResults" class="empty" aria-live="polite">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:9px 0">Custom validation rules <span class="tiny muted">· define your own checks</span></summary>
     <div class="formrow" style="margin-top:10px;flex-wrap:wrap">
@@ -362,44 +362,77 @@ $("loadRecipeInput").addEventListener("change",function(event){var file=event.ta
 function exportFailedRows(){if(!lastValidation.length)return;var headers=["_source_row","_validation_errors"].concat(state.headers),lines=[headers.map(csvEscape).join(",")].concat(lastValidation.map(function(item){return [item.row,item.reasons.join("; ")].concat(state.headers.map(function(h){return item.data[h]})).map(csvEscape).join(",")}));download((state.fileName.replace(/\\.[^.]+$/,"")||"dataset")+"-validation-failures.csv",new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}))}
 $("addValidationRule").addEventListener("click",addValidationRule);$("runValidationBtn").addEventListener("click",runCustomValidation);$("exportFailedRowsBtn").addEventListener("click",exportFailedRows);
 function buildAutoCleanPlan(){
- var plan={trim:0,markers:0,duplicates:0,outliers:0,mixedDates:0,rows:state.rows.length,columns:state.headers.length};
- var seen=new Set();
- state.rows.forEach(function(r){state.headers.forEach(function(h){var v=r[h];if(typeof v==="string"){if(v!==v.trim())plan.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))plan.markers++}});var key=JSON.stringify(state.headers.map(function(h){var v=r[h];return isMissing(v)?"":typeof v==="string"?v.trim():v}));if(seen.has(key))plan.duplicates++;else seen.add(key)});
- state.headers.forEach(function(h){var vals=state.rows.map(function(r){return r[h]}).filter(function(v){return !isMissing(v)}),type=inferProfileType(vals);
-  if(type==="Numeric"&&vals.length>=4){var a=vals.map(numericValue).filter(function(v){return v!==null}).sort(function(x,y){return x-y});if(a.length>=4){var q1=a[Math.floor((a.length-1)*.25)],q3=a[Math.floor((a.length-1)*.75)],iqr=q3-q1;plan.outliers+=a.filter(function(v){return v<q1-1.5*iqr||v>q3+1.5*iqr}).length}}
+ var plan={trim:0,markers:0,duplicates:0,emptyRows:0,outliers:0,mixedDates:0,numericColumns:0,booleanColumns:0,textCaseColumns:[],textCaseValues:0,rows:state.rows.length,columns:state.headers.length};
+ var seen=new Set(),working=state.rows.map(function(r){var x=Object.assign({},r);state.headers.forEach(function(h){if(typeof x[h]==="string")x[h]=x[h].trim()});return x});
+ working.forEach(function(r){var allEmpty=state.headers.every(function(h){return isMissing(r[h])});if(allEmpty)plan.emptyRows++;state.headers.forEach(function(h){var v=state.rows[working.indexOf(r)]?.[h];if(typeof v==="string"){if(v!==v.trim())plan.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))plan.markers++}});var key=JSON.stringify(state.headers.map(function(h){var v=r[h];return isMissing(v)?"":v}));if(seen.has(key))plan.duplicates++;else seen.add(key)});
+ state.headers.forEach(function(h){
+  var vals=working.filter(function(r){return !isMissing(r[h])}).map(function(r){return r[h]});
+  if(!vals.length)return;
+  var headerRisk=/(^|[^a-z])(id|code|zip|postal|phone|mobile|account|sku|ssn)([^a-z]|$)/i.test(h);
+  var hasLeadingZero=vals.some(function(v){return typeof v==="string"&&/^0\d+$/.test(v)});
+  if(!headerRisk&&!hasLeadingZero&&vals.every(function(v){return numericValue(v)!==null})&&vals.some(function(v){return typeof v==="string"})){plan.numericColumns++;return}
+  var boolToken=function(v){if(typeof v==="boolean")return v;if(typeof v!=="string")return null;var x=v.trim().toLowerCase();if(["true","yes","y"].includes(x))return true;if(["false","no","n"].includes(x))return false;return null};
+  if(vals.every(function(v){return boolToken(v)!==null})&&vals.some(function(v){return typeof v==="string"})){plan.booleanColumns++;return}
+  if(/(^|[_\s-])(name|first_name|last_name|full_name|customer_name|employee_name|city|country)([_\s-]|$)/i.test(h)&&vals.every(function(v){return typeof v==="string"&&!/\d/.test(v)})){
+   var changes=vals.filter(function(v){return v!==v.toLowerCase().replace(/\b([a-z])/g,function(m){return m.toUpperCase()})}).length;
+   if(changes){plan.textCaseColumns.push(h);plan.textCaseValues+=changes}
+  }
+  var type=inferProfileType(vals);
+  if(type==="Numeric"&&vals.length>=4){var nums=vals.map(numericValue).filter(function(v){return v!==null}).sort(function(x,y){return x-y});if(nums.length>=4){var q1=nums[Math.floor((nums.length-1)*.25)],q3=nums[Math.floor((nums.length-1)*.75)],iqr=q3-q1;plan.outliers+=nums.filter(function(v){return v<q1-1.5*iqr||v>q3+1.5*iqr}).length}}
   if(type==="Date"){var formats=new Set();vals.forEach(function(v){var x=String(v).trim();formats.add(x.length>4&&x.charAt(4)==="-"?"YYYY-MM-DD":x.indexOf("/")>=0?"M/D/Y":x.indexOf("-")>=0?"D-M-Y":"Other")});if(formats.size>1)plan.mixedDates++}
  });
  return plan
 }
+function titleCaseText(value){return String(value).toLowerCase().replace(/\b([a-z])/g,function(m){return m.toUpperCase()})}
 function renderAutoCleanPlan(){
  var area=$("autoCleanResults"),apply=$("autoApplyBtn");if(!area||!apply)return;
- if(!state.headers.length){area.className="empty";area.textContent="Import a dataset, then scan it to get a cleaning plan.";apply.disabled=true;return}
- var p=buildAutoCleanPlan(),includeDup=$("autoDedupeCheck").checked,total=p.trim+p.markers+(includeDup?p.duplicates:0);
+ if(!state.headers.length){area.className="empty";area.textContent="Import a dataset, then scan it to get an advanced cleaning and transformation plan.";apply.disabled=true;return}
+ var p=buildAutoCleanPlan(),includeDup=$("autoDedupeCheck").checked,includeCase=$("autoTextCaseCheck").checked;
+ var total=p.trim+p.markers+p.emptyRows+p.numericColumns+p.booleanColumns+(includeDup?p.duplicates:0)+(includeCase?p.textCaseValues:0);
  area.className="";area.innerHTML="";
- var rows=[["Whitespace inconsistencies",p.trim,"Safe","Trim surrounding spaces in text cells."],["Missing-value markers",p.markers,"Safe","Normalize NULL, (NULL), N/A and #N/A to blank cells."],["Exact duplicate rows",p.duplicates,"Review","Keep the first identical row; removal is optional."],["Potential numeric outliers",p.outliers,"Investigate","Flagged using the 1.5×IQR rule. Review context; values are not changed."],["Mixed date formats",p.mixedDates,"Investigate","Review date columns and confirm day/month order before standardizing."]];
+ var rows=[["Whitespace inconsistencies",p.trim,"Safe","Trim surrounding spaces in text cells."],["Missing-value markers",p.markers,"Safe","Normalize NULL, (NULL), N/A and #N/A to blank cells."],["Fully blank rows",p.emptyRows,"Safe","Remove rows that contain no values."],["Clearly numeric columns",p.numericColumns,"Safe","Convert unambiguous numeric text to numbers; ID-like and leading-zero columns are skipped."],["Yes / No columns",p.booleanColumns,"Safe","Standardize consistent Yes/No, Y/N and True/False values to true/false."],["Exact duplicate rows",p.duplicates,"Optional","Keep the first identical row; remove later copies only when selected."],["Name / location text case",p.textCaseValues,"Optional","Title Case likely name or location columns only when selected: "+(p.textCaseColumns.join(", ")||"none detected")+"."],["Potential numeric outliers",p.outliers,"Investigate","Flagged using the 1.5×IQR rule. Values are not changed."],["Mixed date formats",p.mixedDates,"Investigate","Review date columns and choose day/month order before standardizing."]];
  rows.forEach(function(item){var div=document.createElement("div");div.className="action";var left=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small");b.textContent=item[0]+" · "+fmt(item[1]);small.textContent=item[3];left.appendChild(b);left.appendChild(small);var tag=document.createElement("span");tag.className="pill "+(item[2]==="Safe"?"good":"");tag.textContent=item[2];div.appendChild(left);div.appendChild(tag);area.appendChild(div)});
- var preview=document.createElement("div");preview.style.overflowX="auto";preview.style.marginTop="12px";var heading=document.createElement("b");heading.textContent="Before → after preview (first 5 affected cells)";preview.appendChild(heading);
+ var preview=document.createElement("div");preview.style.overflowX="auto";preview.style.marginTop="12px";var heading=document.createElement("b");heading.textContent="Before → after preview (first 8 affected cells)";preview.appendChild(heading);
  var table=document.createElement("table"),body=document.createElement("tbody"),count=0;
- state.rows.forEach(function(row,ri){state.headers.forEach(function(h){var old=row[h],next=old;if(typeof old==="string"){next=old.trim();if(next!==""&&["null","(null)","n/a","#n/a"].includes(next.toLowerCase()))next=""}if(next!==old&&count<5){var tr=document.createElement("tr");[String(ri+1),h,String(old),String(next)].forEach(function(v){var td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr);count++}})});
- if(count){var head=document.createElement("thead"),tr=document.createElement("tr");["Row","Column","Before","After"].forEach(function(v){var th=document.createElement("th");th.textContent=v;tr.appendChild(th)});head.appendChild(tr);table.appendChild(head);table.appendChild(body);preview.appendChild(table)}else{var none=document.createElement("p");none.className="tiny muted";none.textContent="No safe text changes to preview.";preview.appendChild(none)}
+ state.rows.forEach(function(row,ri){state.headers.forEach(function(h){var old=row[h],next=old;if(typeof old==="string"){next=old.trim();if(next!==""&&["null","(null)","n/a","#n/a"].includes(next.toLowerCase()))next="";var vals=state.rows.map(function(r){return r[h]}).filter(function(v){return !isMissing(v)}),risk=/(^|[^a-z])(id|code|zip|postal|phone|mobile|account|sku|ssn)([^a-z]|$)/i.test(h),leading=vals.some(function(v){return typeof v==="string"&&/^0\d+$/.test(v)});if(!risk&&!leading&&vals.length&&vals.every(function(v){return numericValue(v)!==null}))next=next===""?next:numericValue(next);else if(vals.length&&vals.every(function(v){return typeof v==="boolean"||/^(true|false|yes|no|y|n)$/i.test(String(v).trim())})){var z=String(next).trim().toLowerCase();if(["true","yes","y"].includes(z))next=true;else if(["false","no","n"].includes(z))next=false}else if(includeCase&&p.textCaseColumns.includes(h)&&typeof next==="string")next=titleCaseText(next)}
+ if(next!==old&&count<8){var tr=document.createElement("tr");[String(ri+1),h,String(old),String(next)].forEach(function(v){var td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr);count++}})});
+ if(count){var head=document.createElement("thead"),tr=document.createElement("tr");["Row","Column","Before","After"].forEach(function(v){var th=document.createElement("th");th.textContent=v;tr.appendChild(th)});head.appendChild(tr);table.appendChild(head);table.appendChild(body);preview.appendChild(table)}else{var none=document.createElement("p");none.className="tiny muted";none.textContent="No cell-level changes to preview. Blank or duplicate rows may still be proposed for removal.";preview.appendChild(none)}
  area.appendChild(preview);
- var note=document.createElement("p");note.className="tiny muted";note.style.margin="12px 0 0";note.textContent=total?total+" automatic changes proposed in "+fmt(p.rows)+" rows. Outliers and date patterns are advisory only; no changes have been made yet.":"No supported safe fixes detected. Review advisory findings and custom validation rules.";area.appendChild(note);
- apply.disabled=total===0;apply.dataset.trim=String(p.trim);apply.dataset.markers=String(p.markers);apply.dataset.duplicates=String(includeDup?p.duplicates:0)
+ var note=document.createElement("p");note.className="tiny muted";note.style.margin="12px 0 0";note.textContent=total?total+" cell/row changes proposed. Optional duplicate and text-case steps follow your checkboxes. Outliers and date patterns are advisory only; no values are changed automatically.":"No supported changes detected. Review advisory findings and validation rules.";area.appendChild(note);
+ apply.disabled=total===0;apply.dataset.plan="ready"
 }
 function applyAutoClean(){
  if(!requireData())return;
- var before=snapshot(),includeDup=$("autoDedupeCheck").checked,changedTrim=0,changedMarkers=0,removed=0;
- var rows=state.rows.map(function(r){var x=Object.assign({},r);state.headers.forEach(function(h){var v=x[h];if(typeof v==="string"){var trimmed=v.trim();if(trimmed!==v){x[h]=trimmed;changedTrim++}if(trimmed!==""&&["null","(null)","n/a","#n/a"].includes(trimmed.toLowerCase())){x[h]="";changedMarkers++}}});return x});
- if(includeDup){var seen=new Set();rows=rows.filter(function(r){var key=JSON.stringify(state.headers.map(function(h){return isMissing(r[h])?"":r[h]}));if(seen.has(key)){removed++;return false}seen.add(key);return true})}
- var total=changedTrim+changedMarkers+removed;
+ var before=snapshot(),includeDup=$("autoDedupeCheck").checked,includeCase=$("autoTextCaseCheck").checked;
+ var rows=state.rows.map(function(r){var x=Object.assign({},r);state.headers.forEach(function(h){var v=x[h];if(typeof v==="string"){var trimmed=v.trim();if(trimmed!==v)x[h]=trimmed;if(trimmed!==""&&["null","(null)","n/a","#n/a"].includes(trimmed.toLowerCase()))x[h]="";}});return x});
+ var counts={trim:0,markers:0,emptyRows:0,numericColumns:0,booleanColumns:0,duplicates:0,textCase:0};
+ state.rows.forEach(function(r){state.headers.forEach(function(h){var v=r[h];if(typeof v==="string"){if(v!==v.trim())counts.trim++;if(v.trim()!==""&&["null","(null)","n/a","#n/a"].includes(v.trim().toLowerCase()))counts.markers++}})});
+ rows=rows.filter(function(r){var keep=state.headers.some(function(h){return !isMissing(r[h])});if(!keep)counts.emptyRows++;return keep});
+ state.headers.forEach(function(h){
+  var vals=rows.map(function(r){return r[h]}).filter(function(v){return !isMissing(v)});
+  if(!vals.length)return;
+  var risk=/(^|[^a-z])(id|code|zip|postal|phone|mobile|account|sku|ssn)([^a-z]|$)/i.test(h),leading=vals.some(function(v){return typeof v==="string"&&/^0\d+$/.test(v)});
+  if(!risk&&!leading&&vals.every(function(v){return numericValue(v)!==null})){
+   if(vals.some(function(v){return typeof v==="string"})){rows.forEach(function(r){if(!isMissing(r[h]))r[h]=numericValue(r[h])});counts.numericColumns++}
+   return;
+  }
+  var boolToken=function(v){if(typeof v==="boolean")return v;if(typeof v!=="string")return null;var z=v.trim().toLowerCase();if(["true","yes","y"].includes(z))return true;if(["false","no","n"].includes(z))return false;return null};
+  if(vals.every(function(v){return boolToken(v)!==null})){if(vals.some(function(v){return typeof v==="string"})){rows.forEach(function(r){if(!isMissing(r[h]))r[h]=boolToken(r[h])});counts.booleanColumns++}return}
+  if(includeCase&&/(^|[_\s-])(name|first_name|last_name|full_name|customer_name|employee_name|city|country)([_\s-]|$)/i.test(h)&&vals.every(function(v){return typeof v==="string"&&!/\d/.test(v)})){
+   rows.forEach(function(r){if(typeof r[h]==="string"&&r[h]!==titleCaseText(r[h])){r[h]=titleCaseText(r[h]);counts.textCase++}})
+  }
+ });
+ if(includeDup){var seen=new Set();rows=rows.filter(function(r){var key=JSON.stringify(state.headers.map(function(h){return isMissing(r[h])?"":r[h]}));if(seen.has(key)){counts.duplicates++;return false}seen.add(key);return true})}
+ var total=counts.trim+counts.markers+counts.emptyRows+counts.numericColumns+counts.booleanColumns+counts.duplicates+counts.textCase;
  if(!total){toast("No changes are needed.");return}
- var details=[];if(changedTrim)details.push(changedTrim+" values trimmed");if(changedMarkers)details.push(changedMarkers+" missing markers normalized");if(removed)details.push(removed+" exact duplicate rows removed");
- if(!confirm("Apply this cleaning plan?\n\n"+details.join("\n")+"\n\nYour original upload remains preserved and this action can be undone."))return;
- state.rows=rows;commit("Automated cleaning",details.join("; "),before);renderAutoCleanPlan()
+ var details=[];if(counts.trim)details.push(counts.trim+" values trimmed");if(counts.markers)details.push(counts.markers+" missing markers normalized");if(counts.emptyRows)details.push(counts.emptyRows+" blank rows removed");if(counts.numericColumns)details.push(counts.numericColumns+" numeric columns standardized");if(counts.booleanColumns)details.push(counts.booleanColumns+" yes/no columns standardized");if(counts.textCase)details.push(counts.textCase+" name/location values changed to Title Case");if(counts.duplicates)details.push(counts.duplicates+" exact duplicate rows removed");
+ if(!confirm("Apply this advanced cleaning and transformation plan?\n\n"+details.join("\n")+"\n\nOutliers and dates are not changed automatically. This action can be undone."))return;
+ state.rows=rows;commit("Advanced automated cleaning & transformation",details.join("; "),before);renderAutoCleanPlan()
 }
-$("autoScanBtn").addEventListener("click",function(){if(!requireData())return;renderAutoCleanPlan();toast("Dataset scan complete. Review the proposed fixes.")});
+$("autoScanBtn").addEventListener("click",function(){if(!requireData())return;renderAutoCleanPlan();toast("Advanced cleaning and transformation scan complete. Review the plan.")});
 $("autoApplyBtn").addEventListener("click",applyAutoClean);
 $("autoDedupeCheck").addEventListener("change",renderAutoCleanPlan);
+$("autoTextCaseCheck").addEventListener("change",renderAutoCleanPlan);
 function renderGuidedCleaning(){
  var host=$("guidedPreview"),apply=$("guidedApplyBtn"),issue=$("guidedIssue").value;
  if(!host||!apply)return;
