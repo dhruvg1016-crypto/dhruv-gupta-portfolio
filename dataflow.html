@@ -922,22 +922,22 @@ function imRender(profiles,relations,star){
   return warnings;
  }
  function imExportSql(){
-  var accepted=relations.filter(function(r){return r.accepted}),warnings=imValidation(profiles,accepted),used=new Set(),tableNames={};
-  profiles.forEach(function(p){var base=p.table||"Dataset",name=base,i=2;while(used.has(imNorm(name)))name=base+"_"+i++;used.add(imNorm(name));tableNames[p.name]=name});
-  var lines=["-- DataFlow Studio generated SQLite-compatible schema","-- Review candidate keys, grain, and relationship warnings before production use.","-- Source data is not changed by this script.",""];
+  var accepted=relations.filter(function(r){return r.accepted}),warnings=imValidation(profiles,accepted),used=new Set(),tableNames={},foreignKeys={};
+  profiles.forEach(function(p){var base=p.table||"Dataset",name=base,i=2;while(used.has(imNorm(name)))name=base+"_"+i++;used.add(imNorm(name));tableNames[p.name]=name;foreignKeys[p.name]=[]});
+  accepted.forEach(function(r){
+   if(r.cardinality==="many-to-many")return;
+   var parent=r.uniqueLeft?r.leftSource:r.rightSource,child=r.uniqueLeft?r.rightSource:r.leftSource;
+   var parentCols=r.uniqueLeft?r.leftColumns:r.rightColumns,childCols=r.uniqueLeft?r.rightColumns:r.leftColumns;
+   if(parentCols.length===childCols.length&&foreignKeys[child])foreignKeys[child].push({parent:parent,parentCols:parentCols,childCols:childCols});
+  });
+  var lines=["-- DataFlow Studio generated SQLite-compatible schema","-- Review candidate keys, grain, and relationship warnings before production use.","-- Source data is not changed by this script.","PRAGMA foreign_keys = ON;",""];
   profiles.forEach(function(p){
-   var t=tableNames[p.name],key=p.keys[0],cols=p.columns.map(function(c){return "  "+imSqlName(c.name)+" "+imSqlType(c.type)});if(key)cols.push("  PRIMARY KEY ("+key.columns.map(imSqlName).join(", ")+")");
+   var t=tableNames[p.name],key=p.keys[0],cols=p.columns.map(function(c){return "  "+imSqlName(c.name)+" "+imSqlType(c.type)});
+   if(key)cols.push("  PRIMARY KEY ("+key.columns.map(imSqlName).join(", ")+")");
+   foreignKeys[p.name].forEach(function(fk){cols.push("  FOREIGN KEY ("+fk.childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(tableNames[fk.parent])+" ("+fk.parentCols.map(imSqlName).join(", ")+")")});
    lines.push("CREATE TABLE IF NOT EXISTS "+imSqlName(t)+" (",cols.join(",\\n"),");","");
   });
-  accepted.forEach(function(r){
-   if(r.cardinality==="many-to-many"){lines.push("-- REVIEW REQUIRED: many-to-many relationship; create a bridge table after defining its grain.");return}
-   var fromUnique=r.uniqueLeft,toUnique=r.uniqueRight;
-   var parent=fromUnique?r.leftSource:r.rightSource,child=fromUnique?r.rightSource:r.leftSource;
-   var parentCols=fromUnique?r.leftColumns:r.rightColumns,childCols=fromUnique?r.rightColumns:r.leftColumns;
-   var parentName=tableNames[parent],childName=tableNames[child];
-   if(parentCols.length!==childCols.length)return;
-   lines.push("ALTER TABLE "+imSqlName(childName)+" ADD FOREIGN KEY ("+childCols.map(imSqlName).join(", ")+") REFERENCES "+imSqlName(parentName)+" ("+parentCols.map(imSqlName).join(", ")+");");
-  });
+  accepted.filter(function(r){return r.cardinality==="many-to-many"}).forEach(function(){lines.push("-- REVIEW REQUIRED: many-to-many relationship; create and populate a bridge table after defining its grain.")});
   lines.push("","-- Validation notes:");warnings.forEach(function(w){lines.push("-- "+w.replace(/[\\r\\n]/g," "))});
   download("dataflow-star-schema.sqlite.sql",new Blob([lines.join("\\n")],{type:"text/sql"}));
   toast("SQLite-compatible SQL schema exported. Review warnings before running it.");
