@@ -2,6 +2,9 @@ name = "dhruv-gupta-port"
 main = "worker.js"
 compatibility_date = "2026-12-29"
 
+[vars]
+ALLOWED_ORIGINS = "https://dhruvg1016-crypto.github.io,https://dhruv-gupta-portfolio-tr4t.netlify.app,https://deploy-preview-48--dhruv-gupta-portfolio-tr4t.netlify.app"
+
 [assets]
 directory = "."
 binding = "ASSETS"
