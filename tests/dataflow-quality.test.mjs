@@ -1225,9 +1225,37 @@ test("advanced automatic cleaning applies safe fixes without an unnecessary conf
   assert.ok(html.includes("Safe fixes are applied automatically. You only need to answer when DataFlow cannot safely decide."));
 });
 
-test("basic and advanced import preparation both run the shared safe preparation pipeline", () => {
-  assert.ok(html.includes("var auto=runDefaultAutoPreparation();updateAll()"));
+test("default upload preserves the original values until a cleaning mode is chosen", () => {
+  assert.match(html, /var auto=selectedPrepMode\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
+  assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.ok(html.includes("function runBasicPreparationNow()"));
   assert.ok(html.includes("function runDefaultAutoPreparation()"));
-  assert.ok(html.includes('selectedPrepMode==="basic"'));
   assert.ok(html.includes("function applyAutoClean()"));
+});
+
+test("upload automatically builds local EDA with a row preview and download or workflow actions", () => {
+  assert.ok(html.includes('id="uploadEDA"'));
+  assert.match(html, /function renderUploadEDA\(\)/);
+  assert.ok(html.includes('id="edaColumns"'));
+  assert.ok(html.includes('id="edaPreview"'));
+  assert.ok(html.includes('id="edaBasicBtn"'));
+  assert.ok(html.includes('id="edaAdvancedBtn"'));
+  assert.ok(html.includes('id="edaManualBtn"'));
+  assert.ok(html.includes('id="edaModelBtn"'));
+  assert.match(html, /updateAll\(\);renderUploadEDA\(\)/);
+});
+
+test("manual column treatment scan offers explicit keep and apply choices without silent edits", () => {
+  assert.ok(html.includes('id="manualTreatmentPanel"'));
+  assert.match(html, /function scanManualTreatments\(\)/);
+  assert.match(html, /\["keep","Keep as is"\]/);
+  assert.match(html, /function applyManualTreatment\(issue,method,replacement\)/);
+  assert.match(html, /commit\("Manual treatment · "\+col/);
+  assert.ok(html.includes('id="scanTreatmentsBtn"'));
+});
+
+test("aggregation results can be downloaded as JSON, CSV and Excel", () => {
+  assert.ok(html.includes("Download aggregation results (JSON)"));
+  assert.ok(html.includes("Download aggregation results (CSV)"));
+  assert.ok(html.includes("Download aggregation results (Excel)"));
 });
