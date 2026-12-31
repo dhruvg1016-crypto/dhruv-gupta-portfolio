@@ -282,7 +282,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
  <section class="view" id="clean">
   <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · MANUAL CONTROL</div><h1 class="heading">Clean with confidence.</h1><p class="sub">Choose a clear action, review the impact and keep every change reversible.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Transformation tools →</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
-   <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Scan your dataset, review detected issues and apply safe fixes together.</p></div><span class="pill good">Review before applying</span></div>
+   <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Automatically apply safe fixes, then ask only for choices that need your judgement.</p></div><span class="pill good">Auto + custom review</span></div>
    <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Run automatic cleaning</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
    <div id="autoCleanResults" class="empty" aria-live="polite">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:9px 0">Custom validation rules <span class="tiny muted">· define your own checks</span></summary>
@@ -633,7 +633,7 @@ function buildAutoCleanPlan(){
 function titleCaseText(value){return String(value).toLowerCase().replace(/\b([a-z])/g,function(m){return m.toUpperCase()})}
 function renderAutoCleanPlan(){
  var area=$("autoCleanResults"),apply=$("autoApplyBtn");if(!area||!apply)return;
- if(!state.headers.length){area.className="empty";area.textContent="Import a dataset, then scan it to get an advanced cleaning and transformation plan.";apply.disabled=true;return}
+ if(!state.headers.length){area.className="empty";area.textContent="Import a dataset. Safe fixes run automatically; review any remaining custom decisions here.";apply.disabled=true;return}
  var p=buildAutoCleanPlan(),includeDup=$("autoDedupeCheck").checked,includeCase=$("autoTextCaseCheck").checked;
  var total=p.trim+p.markers+p.emptyRows+p.numericColumns+p.booleanColumns+(includeDup?p.duplicates:0)+(includeCase?p.textCaseValues:0);
  area.className="";area.innerHTML="";
@@ -645,7 +645,7 @@ function renderAutoCleanPlan(){
  if(next!==old&&count<8){var tr=document.createElement("tr");[String(ri+1),h,String(old),String(next)].forEach(function(v){var td=document.createElement("td");td.textContent=v;tr.appendChild(td)});body.appendChild(tr);count++}})});
  if(count){var head=document.createElement("thead"),tr=document.createElement("tr");["Row","Column","Before","After"].forEach(function(v){var th=document.createElement("th");th.textContent=v;tr.appendChild(th)});head.appendChild(tr);table.appendChild(head);table.appendChild(body);preview.appendChild(table)}else{var none=document.createElement("p");none.className="tiny muted";none.textContent="No cell-level changes to preview. Blank or duplicate rows may still be proposed for removal.";preview.appendChild(none)}
  area.appendChild(preview);
- var note=document.createElement("p");note.className="tiny muted";note.style.margin="12px 0 0";note.textContent=total?total+" cell/row changes proposed. Optional duplicate and text-case steps follow your checkboxes. Outliers and date patterns are advisory only; no values are changed automatically.":"No supported changes detected. Review advisory findings and validation rules.";area.appendChild(note);
+ var note=document.createElement("p");note.className="tiny muted";note.style.margin="12px 0 0";note.textContent=total?total+" cell/row changes proposed. Optional duplicate and text-case steps follow your checkboxes. Outliers and ambiguous date patterns are advisory only; no values are changed automatically because their meaning needs your decision.":"No supported changes detected. Review advisory findings and validation rules.";area.appendChild(note);
  apply.disabled=total===0;apply.dataset.plan="ready"
 }
 function applyAutoClean(){
@@ -673,8 +673,7 @@ function applyAutoClean(){
  var total=counts.trim+counts.markers+counts.emptyRows+counts.numericColumns+counts.booleanColumns+counts.duplicates+counts.textCase;
  if(!total){toast("No changes are needed.");return}
  var details=[];if(counts.trim)details.push(counts.trim+" values trimmed");if(counts.markers)details.push(counts.markers+" missing markers normalized");if(counts.emptyRows)details.push(counts.emptyRows+" blank rows removed");if(counts.numericColumns)details.push(counts.numericColumns+" numeric columns standardized");if(counts.booleanColumns)details.push(counts.booleanColumns+" yes/no columns standardized");if(counts.textCase)details.push(counts.textCase+" name/location values changed to Title Case");if(counts.duplicates)details.push(counts.duplicates+" exact duplicate rows removed");
- if(!confirm("Apply this advanced cleaning and transformation plan?\n\n"+details.join("\n")+"\n\nOutliers and dates are not changed automatically. This action can be undone."))return;
- state.rows=rows;commit("Advanced automated cleaning & transformation",details.join("; "),before);renderAutoCleanPlan()
+ state.rows=rows;commit("Advanced automatic cleaning & transformation",details.join("; "),before);renderAutoCleanPlan();toast("Safe automatic fixes applied. Review missing values, duplicate choices, outliers and ambiguous dates for custom treatment.")
 }
 $("autoScanBtn").addEventListener("click",function(){if(!requireData())return;applyAutoClean();renderAutoCleanPlan();toast("Automatic safe cleaning finished. Review remaining optional and advisory findings below.")});
 $("autoApplyBtn").addEventListener("click",applyAutoClean);
