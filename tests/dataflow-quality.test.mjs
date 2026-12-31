@@ -1200,3 +1200,34 @@ test("Direct aggregation import restores the active Data Import state when leavi
   assert.match(html, /if\(id!=="aggregation"&&aggregationReturnState\)\{Object\.keys\(state\)\.forEach/);
   assert.match(html, /aggregationReturnState=null;updateAll\(\)/);
 });
+
+
+test("Advanced cleaning button applies safe automatic fixes instead of only showing a plan", () => {
+  assert.ok(html.includes('id="autoScanBtn">Run automatic cleaning</button>'));
+  assert.match(html, /\$\("autoScanBtn"\)\.addEventListener\("click",function\(\)\{if\(!requireData\(\)\)return;applyAutoClean\(\);renderAutoCleanPlan\(\);/);
+  assert.match(html, /function applyAutoClean\(\)/);
+});
+
+
+test("Cleaning workspace displays a searchable paginated live dataset grid", () => {
+  assert.ok(html.includes('id="cleaningDataPreview"'));
+  assert.ok(html.includes('id="cleanGridTable"'));
+  assert.match(html, /function renderCleaningGrid\(\)/);
+  assert.match(html, /renderCleaningSummary\(\);renderCleaningGrid\(\);/);
+  assert.match(html, /cleanGridSearch/);
+});
+
+
+
+test("advanced automatic cleaning applies safe fixes without an unnecessary confirmation dialog", () => {
+  assert.ok(html.includes('state.rows=rows;commit("Advanced automatic cleaning & transformation"'));
+  assert.ok(!html.includes('confirm("Apply this advanced cleaning and transformation plan?'));
+  assert.ok(html.includes("Safe fixes are applied automatically. You only need to answer when DataFlow cannot safely decide."));
+});
+
+test("basic and advanced import preparation both run the shared safe preparation pipeline", () => {
+  assert.ok(html.includes("var auto=runDefaultAutoPreparation();updateAll()"));
+  assert.ok(html.includes("function runDefaultAutoPreparation()"));
+  assert.ok(html.includes('selectedPrepMode==="basic"'));
+  assert.ok(html.includes("function applyAutoClean()"));
+});
