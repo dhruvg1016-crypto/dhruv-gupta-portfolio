@@ -141,7 +141,7 @@ test("row filters are preview-only and provide beginner-friendly conditions", ()
 });
 
 test("quality report can be downloaded directly from the quality page", () => {
-  assert.match(html, /Download quality report/);
+  assert.match(html, /Download TXT report/);
   assert.match(html, /data-export="report"/);
   assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
 });
@@ -307,6 +307,15 @@ test("quality reports offer TXT, JSON and CSV export formats", () => {
   assert.match(html, /activity:state\.actions\.map/);
 });
 
+test("quality reports include before-and-after metrics, validation and print exports", () => {
+  assert.match(html, /function buildQualityReport\(\)/);
+  assert.match(html, /function reportCSVRows\(report\)/);
+  assert.match(html, /before:before,after:after/);
+  assert.match(html, /data-export="report-pdf"/);
+  assert.match(html, /@media print/);
+  assert.match(html, /originalHeaders:state\.originalHeaders/);
+});
+
 test("DataFlow includes keyboard accessibility and reduced-motion support", () => {
   assert.match(html, /class="skip-link" href="#mainContent"/);
   assert.match(html, /id="mainContent" tabindex="-1"/);
@@ -326,6 +335,8 @@ test("saved projects reject oversized or structurally unsafe datasets", () => {
   assert.equal(ctx.normalizeProjectPayload(valid).rows.length, 1);
   assert.throws(() => ctx.normalizeProjectPayload({ ...valid, rows: [{ name: "A", extra: "bad" }] }), /do not match/);
   assert.throws(() => ctx.normalizeProjectPayload({ ...valid, rows: [{ name: {} }] }), /do not match/);
+  const renamed = { ...valid, headers: ["display_name"], originalHeaders: ["name"], rows: [{ display_name: "Ada" }], original: [{ name: "Ada" }] };
+  assert.deepEqual(ctx.normalizeProjectPayload(renamed).originalHeaders, ["name"]);
 });
 
 test("large-file guard and paginated preview remain in place", () => {
@@ -581,25 +592,12 @@ test("intelligent modelling export controls remain separate and source-safe", ()
   assert.match(html, /source data is not changed/i);
 });
 
-test("business understanding and BI planner captures context, field dictionary, KPI candidates and questions", () => {
-  assert.match(html, /Business understanding & BI planning/);
-  assert.match(html, /biBusiness/);
-  assert.match(html, /biIndustry/);
-  assert.match(html, /biObjective/);
-  assert.match(html, /function biAnalyse/);
-  assert.match(html, /fieldDictionary/);
-  assert.match(html, /kpiCandidates/);
-  assert.match(html, /businessQuestions/);
-  assert.match(html, /dataflow-business-intelligence-blueprint/);
-  assert.match(html, /Download BI blueprint/);
+test("DataFlow removes the BI planning panel but keeps reusable glossary definitions", () => {
+  assert.doesNotMatch(html, /Business understanding & BI planning/);
+  assert.doesNotMatch(html, /id="biAnalyseBtn"/);
+  assert.match(html, /Business glossary & KPI definitions/);
+  assert.match(html, /window\.dataflowBusinessKnowledge/);
 });
-test("BI planner explains uncertainty and does not claim verified business meaning", () => {
-  assert.match(html, /heuristic — confirm with a domain expert/);
-  assert.match(html, /not business-validated/);
-  assert.match(html, /No dashboard file or live database connection is generated/);
-  assert.match(html, /No external AI or model service receives dataset rows/);
-});
-
 
 test("business knowledge library supports reusable approved field and KPI definitions", () => {
   for (const id of ["biKnowledge", "biKnowledgeDataset", "biKnowledgeField", "biKnowledgeMeaning", "biKnowledgeKpi", "biKnowledgeAggregation", "biKnowledgeDefinition", "biKnowledgeSave", "biKnowledgeExport", "biKnowledgeImportFile", "biKnowledgeList"]) {
@@ -611,9 +609,10 @@ test("business knowledge library supports reusable approved field and KPI defini
   assert.match(html, /function biSaveKnowledgeEntry/);
   assert.match(html, /function biImportKnowledge/);
   assert.match(html, /function biExportKnowledge/);
-  assert.match(html, /approvedKpis/);
-  assert.match(html, /user-approved semantic definition/);
-  assert.match(html, /No dataset rows are stored in this knowledge library/);
+  assert.match(html, /window\.dataflowBusinessKnowledge/);
+  assert.match(html, /approved:true/);
+  assert.match(html, /aggregation:aggregation/);
+  assert.match(html, /Dataset rows are never stored here/);
 });
 test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
   const start = html.indexOf("function biNormKey");
