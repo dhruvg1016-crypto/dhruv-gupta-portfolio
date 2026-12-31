@@ -1108,5 +1108,5 @@ test("relationship coverage measures every child key against its unique parent",
   const links = context.findModelRelationships(profiles);
   assert.equal(links.length, 1);
   assert.equal(links[0].coverage, 100);
-  assert.equal(links[0].cardinality, "many-to-one");
+  assert.equal(links[0].cardinality, "one-to-many");
 });
