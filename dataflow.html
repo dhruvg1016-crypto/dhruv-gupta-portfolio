@@ -1035,7 +1035,6 @@ window.dataflowSqlBridge={
  inferType:inferProfileType,isMissing:isMissing,numericValue:numericValue,toast:toast,download:download,csvEscape:csvEscape,fmt:fmt
 };
 
-})();
 
 function populatePrepColumns(){var s=$("prepColumn");if(!s)return;var old=s.value;s.innerHTML="<option value=''>Choose column</option>";state.headers.forEach(function(h){var o=document.createElement("option");o.value=h;o.textContent=h;s.appendChild(o)});if(state.headers.includes(old))s.value=old}
 function prepLevenshtein(a,b){var prev=Array.from({length:b.length+1},function(_,i){return i}),next=[];for(var i=1;i<=a.length;i++){next=[i];for(var j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next}return prev[b.length]}
@@ -1084,6 +1083,7 @@ function applyReshape(){if(!requireData())return;try{var before=snapshot(),r=bui
 $("reshapeMode").addEventListener("change",updateReshapeControls);$("reshapePreviewBtn").addEventListener("click",previewReshape);$("reshapeApplyBtn").addEventListener("click",applyReshape);
 
 
+})();
 </script>
 
 <script>

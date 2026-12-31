@@ -102,6 +102,16 @@ test("popup HTML includes review preview and custom validation controls", () => 
   assert.match(html, /Mixed date formats/);
 });
 
+
+test("all DataFlow preparation helpers stay inside the shared import state scope", () => {
+  const firstScriptStart = html.indexOf("<script>");
+  const firstScriptEnd = html.indexOf("</script>", firstScriptStart);
+  const firstScript = html.slice(firstScriptStart, firstScriptEnd);
+  assert.ok(firstScript.indexOf("function populatePrepColumns") < firstScript.lastIndexOf("})();"));
+  assert.ok(firstScript.lastIndexOf("})();") > firstScript.indexOf("function populatePrepColumns"));
+  assert.match(firstScript, /var \$=function\(id\)/);
+});
+
 test("embedded popup JavaScript parses", () => {
   const scriptStart = html.indexOf("<script>");
   const scriptEnd = html.indexOf("</script>", scriptStart);
