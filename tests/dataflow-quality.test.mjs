@@ -1190,3 +1190,21 @@ test("Direct aggregation import restores the active Data Import state when leavi
   assert.match(html, /if\(id!=="aggregation"&&aggregationReturnState\)\{Object\.keys\(state\)\.forEach/);
   assert.match(html, /aggregationReturnState=null;updateAll\(\)/);
 });
+
+
+test("Data Import accepts ZIP archives and extracts supported tabular files safely in-browser", () => {
+  assert.match(html, /accept="\.zip,\.csv,\.xlsx,\.xls,\.json,application\/zip/);
+  assert.match(html, /async function readZipEntries\(file\)/);
+  assert.match(html, /0x06054b50/);
+  assert.match(html, /0x02014b50/);
+  assert.match(html, /0x04034b50/);
+  assert.match(html, /DecompressionStream\("deflate-raw"\)/);
+  assert.match(html, /count>50/);
+  assert.match(html, /total>100\*1024\*1024/);
+  assert.match(html, /uncompressed>25\*1024\*1024/);
+  assert.match(html, /Password-protected ZIP files are not supported/);
+  assert.match(html, /name\.split\("\/"\)\.some\(function\(part\)\{return part==="\.\."\|\|part==="\."\}\)/);
+  assert.match(html, /function parseArchiveFile\(file\)/);
+  assert.match(html, /async function loadZipFile\(file\)/);
+  assert.match(html, /additional dataset\(s\) were added to Data Modelling/);
+});
