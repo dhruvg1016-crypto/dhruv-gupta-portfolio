@@ -952,3 +952,64 @@ test("aggregation implementation supports independently reconcilable grouped and
   assert.match(html, /if\(\["total_count","total_average","total_min","total_max","total_distinct_count"\]\.includes\(op\)\)/);
   assert.match(html, /numericValue\(r\[metric\]\)/);
 });
+
+
+test("three-table model detects only exact one-to-many dimension relationships", () => {
+  const modelStart = html.indexOf("function profileMultiSource");
+  const modelEnd = html.indexOf("function analyseMultipleDatasets", modelStart);
+  assert.ok(modelStart >= 0 && modelEnd > modelStart);
+  vm.runInContext(html.slice(modelStart, modelEnd), context);
+  context.modelSources = [
+    { name: "Orders.csv", headers: ["OrderID", "CustomerID", "Region", "Amount"], rows: [
+      { OrderID: 1, CustomerID: 1, Region: "North", Amount: 100 },
+      { OrderID: 2, CustomerID: 2, Region: "South", Amount: 80 },
+      { OrderID: 3, CustomerID: 1, Region: "North", Amount: 120 },
+      { OrderID: 4, CustomerID: 3, Region: "West", Amount: 50 }
+    ] },
+    { name: "Customers.csv", headers: ["CustomerID", "CustomerName"], rows: [
+      { CustomerID: 1, CustomerName: "A" }, { CustomerID: 2, CustomerName: "B" }, { CustomerID: 3, CustomerName: "C" }
+    ] },
+    { name: "Regions.csv", headers: ["Region", "Manager"], rows: [
+      { Region: "North", Manager: "N" }, { Region: "South", Manager: "S" }, { Region: "West", Manager: "W" }
+    ] }
+  ];
+  context.modelCommonColumns = [];
+  const profiles = context.modelSources.map(context.profileMultiSource);
+  const links = context.findModelRelationships(profiles);
+  assert.equal(links.length, 2);
+  assert.ok(links.some(x => x.leftColumn === "CustomerID" && x.rightColumn === "CustomerID" && x.cardinality === "many-to-one"));
+  assert.ok(links.some(x => x.leftColumn === "Region" && x.rightColumn === "Region" && x.cardinality === "many-to-one"));
+});
+
+test("model detector refuses a dimension key with duplicates instead of inventing many-to-one", () => {
+  const modelStart = html.indexOf("function profileMultiSource");
+  const modelEnd = html.indexOf("function analyseMultipleDatasets", modelStart);
+  vm.runInContext(html.slice(modelStart, modelEnd), context);
+  context.modelSources = [
+    { name: "Orders.csv", headers: ["CustomerID"], rows: [{ CustomerID: 1 }, { CustomerID: 2 }, { CustomerID: 3 }, { CustomerID: 1 }] },
+    { name: "Customers.csv", headers: ["CustomerID"], rows: [{ CustomerID: 1 }, { CustomerID: 1 }, { CustomerID: 2 }, { CustomerID: 3 }] }
+  ];
+  context.modelCommonColumns = [];
+  const profiles = context.modelSources.map(context.profileMultiSource);
+  assert.equal(context.findModelRelationships(profiles).length, 0);
+});
+
+test("grouped and total aggregation independently reconcile missing-safe sales amounts", () => {
+  const aggStart = html.indexOf("function buildAssistantTask");
+  const aggEnd = html.indexOf("function runAssistantPlan", aggStart);
+  assert.ok(aggStart >= 0 && aggEnd > aggStart);
+  vm.runInContext(html.slice(aggStart, aggEnd), context);
+  context.state = { headers: ["Region", "Amount"], rows: [
+    { Region: "North", Amount: 100 }, { Region: "North", Amount: 220.5 },
+    { Region: "South", Amount: 80 }, { Region: "West", Amount: 50 },
+    { Region: "West", Amount: "N/A" }
+  ] };
+  const grouped = context.buildAssistantTask({ label: "Regional totals", operation: "group_sum", metricColumn: "Amount", groupBy: "Region" });
+  const totals = Object.fromEntries(grouped.rows.map(row => [row.Region, row["Total Amount"]]));
+  assert.equal(totals.North, 320.5);
+  assert.equal(totals.South, 80);
+  assert.equal(totals.West, 50);
+  const total = context.buildAssistantTask({ label: "Grand total", operation: "total_sum", metricColumn: "Amount" });
+  assert.equal(total.rows[0].Value, 450.5);
+  assert.equal(Object.values(totals).reduce((sum, value) => sum + value, 0), total.rows[0].Value);
+});
