@@ -1089,3 +1089,14 @@ test("relationship detection ignores numeric measures even when their values ove
   const profiles = context.modelSources.map(context.profileMultiSource);
   assert.equal(context.findModelRelationships(profiles).length, 0);
 });
+
+
+test("BI package contains Power BI DAX measures and Tableau relationship mapping starter files", () => {
+  assert.match(html, /name:"powerbi-measures\.dax"/);
+  assert.match(html, /COUNTROWS\(/);
+  assert.match(html, /SUM\(/);
+  assert.match(html, /name:"tableau-relationships\.csv"/);
+  assert.match(html, /name:"BI-QUICK-START\.txt"/);
+  assert.match(html, /Model view and create relationships listed in dataflow-bi-model\.json/);
+  assert.match(html, /These are interoperable starter assets, not native PBIX or Tableau workbook files/);
+});
