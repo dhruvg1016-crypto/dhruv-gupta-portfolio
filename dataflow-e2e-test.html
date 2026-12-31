@@ -25,6 +25,7 @@
 var $=function(id){return document.getElementById(id)},frame=$("appFrame"),app=null,passed=0,failed=0,results=[];
 var salesCsv='OrderID,CustomerID,OrderDate,Region,Amount,Status\n1001,C001,2026-01-05,"North ","120.50"," Completed "\n1002,C002,2026-01-07,South,80,completed\n1003,C001,2026-01-10,North,200,Returned\n1004,C003,2026-02-02,West,50," Completed "\n1004,C003,2026-02-02,West,50," Completed "\n1005,C004,2026-02-10,South,N/A,Pending\n , , , , , ';
 var customersCsv='CustomerID,CustomerName,Segment\nC001,Ada,Retail\nC002,Ben,SMB\nC003,Cora,Retail\nC004,Dev,Enterprise';
+var regionsCsv='Region,RegionName\nNorth,North Region\nSouth,South Region\nWest,West Region';
 function wait(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})}
 async function until(fn,label,timeout){var start=Date.now();while(Date.now()-start<(timeout||45000)){try{var v=fn();if(v)return v}catch(e){}await wait(150)}throw Error("Timed out waiting for "+label+" after "+Math.round((Date.now()-start)/1000)+"s. DataFlow frame state: "+(function(){try{return "readyState="+frame.contentWindow.document.readyState+", title="+frame.contentWindow.document.title+", bridge="+!!frame.contentWindow.dataflowSqlBridge+", URL="+frame.contentWindow.location.href}catch(e){return "frame unavailable: "+e.message}})())}
 function record(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail||""});if(ok)passed++;else failed++;render()}
@@ -54,13 +55,15 @@ async function run(){
   check("Data quality score & metrics",qualityOk,"Expected score 99/100, 1 missing cell retained (not guessed), 0 duplicate rows after cleaning. Actual: score "+qScore+", missing "+qMissing+", duplicates "+qDup+".");
   app.getElementById("addCurrentModelData").click();
   setFile("modelFiles","e2e-customers.csv",customersCsv);
-  await until(function(){return frame.contentWindow.dataflowModelWorkspace&&frame.contentWindow.dataflowModelWorkspace.getSources().length===2},"two model workspace sources");
+  setFile("modelFiles","e2e-regions.csv",regionsCsv);
+  await until(function(){return frame.contentWindow.dataflowModelWorkspace&&frame.contentWindow.dataflowModelWorkspace.getSources().length===3},"three model workspace sources");
   var sources=frame.contentWindow.dataflowModelWorkspace.getSources();
-  check("No-download stage handoff",sources.length===2&&sources[0].rows.length===5&&sources[1].rows.length===4,"Prepared sales and customer tables were passed directly into the modelling workspace in memory. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
+  check("No-download stage handoff",sources.length===3&&sources[0].rows.length===5&&sources[1].rows.length===4&&sources[2].rows.length===3,"Three prepared tables (sales, customers and regions) were passed directly into the modelling workspace in memory. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
   app.getElementById("autoModelBtn").click();await wait(300);
   var modelText=app.getElementById("multiModelOutput").textContent;
-  var modelOk=modelText.includes("CustomerID")&&modelText.toLowerCase().includes("many-to-one")&&modelText.includes("Relationships");
-  check("Data modelling & relationship validation",modelOk,"Expected a CustomerID relationship with many-to-one cardinality (orders → customers). Actual model output: "+modelText.replace(/\s+/g," ").slice(0,420));
+  var relationshipCount=(modelText.match(/many-to-one/g)||[]).length;
+  var modelOk=modelText.includes("CustomerID")&&modelText.includes("Region")&&relationshipCount>=2&&modelText.includes("Relationships");
+  check("3-table modelling & relationship validation",modelOk,"Expected two many-to-one links: Orders.CustomerID → Customers.CustomerID and Orders.Region → Regions.Region. Detected many-to-one links: "+relationshipCount+". Actual model output: "+modelText.replace(/\s+/g," ").slice(0,600));
   var useButton=app.querySelector("#modelSources button");if(!useButton)throw Error("Model workspace did not offer a dataset handoff to aggregation.");useButton.click();await wait(150);
   var op=app.getElementById("manualAggOperation"),metric=app.getElementById("manualAggMetric"),group=app.getElementById("manualAggGroup");
   app.getElementById("manualAggPreset").value="manual";app.getElementById("manualAggPreset").dispatchEvent(new frame.contentWindow.Event("change",{bubbles:true}));
@@ -73,7 +76,7 @@ async function run(){
   var totalRows=rows.length,expectedTotal=450.5,actualTotal=amounts.reduce(function(sum,r){return sum+Number(r.Amount)},0);
   check("Independent reconciliation",Math.abs(actualTotal-expectedTotal)<0.001&&Math.abs(Object.keys(totals).reduce(function(sum,k){return sum+totals[k]},0)-expectedTotal)<0.001,"Expected total sales 450.50. Independently summed source: "+actualTotal.toFixed(2)+"; sum of grouped aggregation: "+Object.keys(totals).reduce(function(sum,k){return sum+totals[k]},0).toFixed(2)+".");
   check("Original data remains reviewable",sources[0].rows.length===5&&frame.contentWindow.dataflowSqlBridge.getSources().some(function(x){return x.name==="e2e-sales.csv"}),"The test keeps the prepared source available in the modelling workspace and does not trigger any download.");
-  $("details").textContent="Fixture: 6 sales records + one exact duplicate + one whitespace-only row; 4 customer dimension records.\nExpected after cleaning: 5 sales rows, 1 missing Amount, 0 duplicates.\nExpected quality: 99/100 (97% completeness, 100% uniqueness, 100% typed validity).\nExpected relationship: Orders.CustomerID → Customers.CustomerID (many-to-one).\nExpected aggregation: North 320.50 | South 80.00 | West 50.00 | Total 450.50.\n\nActual aggregation rows:\n"+JSON.stringify(cells,null,2)+"\n\nThe test uses DataFlow's live in-page functions and DOM. No intermediate export or download is used.";
+  $("details").textContent="Fixture: 6 sales records + one exact duplicate + one whitespace-only row; 4 customer dimension records + 3 region dimension records.\nExpected after cleaning: 5 sales rows, 1 missing Amount, 0 duplicates.\nExpected quality: 99/100 (97% completeness, 100% uniqueness, 100% typed validity).\nExpected relationships: Orders.CustomerID → Customers.CustomerID and Orders.Region → Regions.Region (both many-to-one).\nExpected aggregation: North 320.50 | South 80.00 | West 50.00 | Total 450.50.\n\nActual aggregation rows:\n"+JSON.stringify(cells,null,2)+"\n\nThe test uses DataFlow's live in-page functions and DOM with three modelling tables and two expected relationships. No intermediate export or download is used.";
  }catch(error){record("Workflow execution",false,error.message||String(error));$("details").textContent+="\nERROR: "+(error.stack||error.message||String(error))}
  finally{$("runTests").disabled=false;render()}
 }
