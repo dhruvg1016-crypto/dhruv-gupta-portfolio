@@ -1200,3 +1200,10 @@ test("Direct aggregation import restores the active Data Import state when leavi
   assert.match(html, /if\(id!=="aggregation"&&aggregationReturnState\)\{Object\.keys\(state\)\.forEach/);
   assert.match(html, /aggregationReturnState=null;updateAll\(\)/);
 });
+
+
+test("Advanced cleaning button applies safe automatic fixes instead of only showing a plan", () => {
+  assert.ok(html.includes('id="autoScanBtn">Run automatic cleaning</button>'));
+  assert.match(html, /\$\("autoScanBtn"\)\.addEventListener\("click",function\(\)\{if\(!requireData\(\)\)return;applyAutoClean\(\);renderAutoCleanPlan\(\);/);
+  assert.match(html, /function applyAutoClean\(\)/);
+});
