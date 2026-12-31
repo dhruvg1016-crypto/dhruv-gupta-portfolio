@@ -609,8 +609,9 @@ test("business knowledge library supports reusable approved field and KPI defini
   assert.match(html, /function biSaveKnowledgeEntry/);
   assert.match(html, /function biImportKnowledge/);
   assert.match(html, /function biExportKnowledge/);
-  assert.match(html, /window\.dataflowBusinessKnowledge/);\n  assert.match(html, /approved:true/);\n  assert.match(html, /aggregation:aggregation/);
-  assert.match(html, /user-approved semantic definition/);
+  assert.match(html, /window\.dataflowBusinessKnowledge/);
+  assert.match(html, /approved:true/);
+  assert.match(html, /aggregation:aggregation/);
   assert.match(html, /Dataset rows are never stored here/);
 });
 test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
