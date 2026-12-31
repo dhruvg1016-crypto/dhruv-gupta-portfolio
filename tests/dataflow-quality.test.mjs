@@ -894,7 +894,7 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   const modelStep = html.indexOf('data-view="model"><span class="ico">◇</span>03 · Data Modelling');
   const aggregateStep = html.indexOf('data-view="aggregation"><span class="ico">▤</span>04 · Data Aggregation');
   assert.ok(importStep >= 0 && importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
-  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="manualBasic"\?"clean":selectedPrepMode==="manualAdvanced"\?"transform":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
   assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
   assert.match(html, /id="aggregationDatasetSelect"/);
@@ -1229,7 +1229,7 @@ test("advanced automatic cleaning applies safe fixes without an unnecessary conf
 
 test("default upload preserves the original values until a cleaning mode is chosen", () => {
   assert.match(html, /var launchCleaning=selectedPrepMode==="cleaning";var auto=\(selectedPrepMode==="basic"\|\|selectedPrepMode==="advanced"\)\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
-  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="manualBasic"\?"clean":selectedPrepMode==="manualAdvanced"\?"transform":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.ok(html.includes("function runBasicPreparationNow()"));
   assert.ok(html.includes("function runDefaultAutoPreparation()"));
   assert.ok(html.includes("function applyAutoClean()"));
