@@ -283,7 +283,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
   <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · MANUAL CONTROL</div><h1 class="heading">Clean with confidence.</h1><p class="sub">Choose a clear action, review the impact and keep every change reversible.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Transformation tools →</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Scan your dataset, review detected issues and apply safe fixes together.</p></div><span class="pill good">Review before applying</span></div>
-   <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Scan & build plan</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
+   <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Run automatic cleaning</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
    <div id="autoCleanResults" class="empty" aria-live="polite">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:9px 0">Custom validation rules <span class="tiny muted">· define your own checks</span></summary>
     <div class="formrow" style="margin-top:10px;flex-wrap:wrap">
@@ -670,7 +670,7 @@ function applyAutoClean(){
  if(!confirm("Apply this advanced cleaning and transformation plan?\n\n"+details.join("\n")+"\n\nOutliers and dates are not changed automatically. This action can be undone."))return;
  state.rows=rows;commit("Advanced automated cleaning & transformation",details.join("; "),before);renderAutoCleanPlan()
 }
-$("autoScanBtn").addEventListener("click",function(){if(!requireData())return;renderAutoCleanPlan();toast("Advanced cleaning and transformation scan complete. Review the plan.")});
+$("autoScanBtn").addEventListener("click",function(){if(!requireData())return;applyAutoClean();renderAutoCleanPlan();toast("Automatic safe cleaning finished. Review remaining optional and advisory findings below.")});
 $("autoApplyBtn").addEventListener("click",applyAutoClean);
 $("autoDedupeCheck").addEventListener("change",renderAutoCleanPlan);
 $("autoTextCaseCheck").addEventListener("change",renderAutoCleanPlan);
