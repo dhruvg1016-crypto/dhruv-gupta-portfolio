@@ -1025,6 +1025,13 @@ if(rows.length>1000000||headers.length>10000)throw Error("Reshaped dataset excee
 function previewReshape(){if(!requireData())return;try{var r=buildReshape();$("reshapePreview").textContent=r.detail+" Original data will remain available for comparison.";$("reshapeApplyBtn").disabled=false}catch(e){$("reshapePreview").textContent=e.message;$("reshapeApplyBtn").disabled=true}}
 function applyReshape(){if(!requireData())return;try{var before=snapshot(),r=buildReshape();if(!confirm("Apply this reshape?\\n"+r.detail+"\\nYou can undo it afterwards."))return;state.headers=r.headers;state.rows=r.rows;state.filter=null;state.page=0;commit("Advanced "+$("reshapeMode").value,r.detail,before);$("reshapeApplyBtn").disabled=true;previewReshape()}catch(e){toast(e.message||"Could not reshape dataset.")}}
 $("reshapeMode").addEventListener("change",updateReshapeControls);$("reshapePreviewBtn").addEventListener("click",previewReshape);$("reshapeApplyBtn").addEventListener("click",applyReshape);
+window.dataflowSqlBridge={
+ getSources:function(){var out=[];if(state.headers.length)out.push({name:state.fileName||"prepared_data",headers:state.headers.slice(),rows:clone(state.rows)});if(window.dataflowModelWorkspace)window.dataflowModelWorkspace.getSources().forEach(function(x){out.push({name:x.name,headers:x.headers.slice(),rows:x.rows})});return out},
+ parseFile:function(file){return new Promise(function(resolve,reject){var ext=(file.name.split(".").pop()||"").toLowerCase();if(!["csv","json","xlsx","xls"].includes(ext)){reject(Error("Choose CSV, Excel or JSON."));return}if(file.size>25*1024*1024){reject(Error("Files must be 25 MB or smaller."));return}if(ext==="xlsx"||ext==="xls"){readExcel(file).then(resolve).catch(reject);return}var reader=new FileReader();reader.onerror=function(){reject(Error("Could not read the selected file."))};reader.onload=function(){try{if(ext==="csv")resolve(rowsFromMatrix(parseCSV(String(reader.result).replace(/^\uFEFF/,""))));else resolve(normalizeJSONRecords(JSON.parse(String(reader.result))))}catch(e){reject(e)}};reader.readAsText(file)})},
+ acceptQueryResult:function(headers,rows,name){if(!Array.isArray(headers)||!headers.length||!Array.isArray(rows)||!rows.length){toast("The query has no rows to send.");return false}var records=rows.map(function(values){var obj={};headers.forEach(function(h,i){obj[h]=values[i]===undefined?null:values[i]});return obj});selectedPrepMode="advanced";acceptData({headers:headers.slice(),rows:records},{name:(name||"sql-query-results")+".csv",size:0});return true},
+ inferType:inferProfileType,isMissing:isMissing,numericValue:numericValue,toast:toast,download:download,csvEscape:csvEscape,fmt:fmt
+};
+
 </script>
 
 <script>
@@ -1283,12 +1290,7 @@ function imAnalyse(){
 }
 window.dataflowIntelligentModel={analyse:imAnalyse};
 $("autoModelBtn").addEventListener("click",function(event){event.preventDefault();imAnalyse()});
-window.dataflowSqlBridge={
- getSources:function(){var out=[];if(state.headers.length)out.push({name:state.fileName||"prepared_data",headers:state.headers.slice(),rows:clone(state.rows)});if(window.dataflowModelWorkspace)window.dataflowModelWorkspace.getSources().forEach(function(x){out.push({name:x.name,headers:x.headers.slice(),rows:x.rows})});return out},
- parseFile:function(file){return new Promise(function(resolve,reject){var ext=(file.name.split(".").pop()||"").toLowerCase();if(!["csv","json","xlsx","xls"].includes(ext)){reject(Error("Choose CSV, Excel or JSON."));return}if(file.size>25*1024*1024){reject(Error("Files must be 25 MB or smaller."));return}if(ext==="xlsx"||ext==="xls"){readExcel(file).then(resolve).catch(reject);return}var reader=new FileReader();reader.onerror=function(){reject(Error("Could not read the selected file."))};reader.onload=function(){try{if(ext==="csv")resolve(rowsFromMatrix(parseCSV(String(reader.result).replace(/^\uFEFF/,""))));else resolve(normalizeJSONRecords(JSON.parse(String(reader.result))))}catch(e){reject(e)}};reader.readAsText(file)})},
- acceptQueryResult:function(headers,rows,name){if(!Array.isArray(headers)||!headers.length||!Array.isArray(rows)||!rows.length){toast("The query has no rows to send.");return false}var records=rows.map(function(values){var obj={};headers.forEach(function(h,i){obj[h]=values[i]===undefined?null:values[i]});return obj});selectedPrepMode="advanced";acceptData({headers:headers.slice(),rows:records},{name:(name||"sql-query-results")+".csv",size:0});return true},
- inferType:inferProfileType,isMissing:isMissing,numericValue:numericValue,toast:toast,download:download,csvEscape:csvEscape,fmt:fmt
-};
+
 })();
 </script>
 <script src="dataflow-sql.js"></script>
