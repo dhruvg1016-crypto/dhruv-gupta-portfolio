@@ -923,3 +923,11 @@ test("modelling import expands every populated Excel worksheet into its own data
   assert.match(html, /file\.name\+" · "\+parsed\.sheetName/);
   assert.match(html, /Added "\+added\+" prepared table\(s\) from "\+list\.length\+" file\(s\)/);
 });
+
+
+test("intelligent model keys and one-side cardinality require exact uniqueness", () => {
+  assert.match(html, /p\.uniqueness===1&&p\.coverage>=\.8/);
+  assert.match(html, /ka\.valid>0&&ka\.uniqueness===1/);
+  assert.match(html, /kb\.valid>0&&kb\.uniqueness===1/);
+  assert.match(html, /card=ua&&ub\?"one-to-one":ua\?"one-to-many":ub\?"many-to-one":"many-to-many"/);
+});
