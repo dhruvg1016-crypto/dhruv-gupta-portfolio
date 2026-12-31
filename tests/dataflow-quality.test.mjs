@@ -1103,6 +1103,7 @@ test("relationship coverage measures every child key against its unique parent",
   let profiles = context.modelSources.map(context.profileMultiSource);
   assert.equal(context.findModelRelationships(profiles).length, 0, "25% orphan child keys must block the relationship");
   context.modelSources[1].rows.pop();
+  context.modelSources[1].rows.push({ OrderID: 4, CustomerID: 1 });
   profiles = context.modelSources.map(context.profileMultiSource);
   const links = context.findModelRelationships(profiles);
   assert.equal(links.length, 1);
