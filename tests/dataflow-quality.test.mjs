@@ -1120,3 +1120,29 @@ test("E2E lab verifies exact expected relationships and unchanged source rows", 
   assert.match(lab, /relationshipCount===2/);
   assert.match(lab, /JSON\.stringify\(sources\[0\]\.rows\)===originalSalesSnapshot/);
 });
+
+
+test("BI ZIP writer creates a valid multi-entry ZIP archive at runtime", async () => {
+  const zipStart = html.indexOf("function modelZip(files)");
+  const zipEnd = html.indexOf("function buildModelQualityReport", zipStart);
+  assert.ok(zipStart >= 0 && zipEnd > zipStart);
+  const zipContext = { TextEncoder, Uint8Array, Blob };
+  vm.createContext(zipContext);
+  vm.runInContext(html.slice(zipStart, zipEnd), zipContext);
+  const blob = zipContext.modelZip([
+    { name: "tables/Sales.csv", content: "OrderID,Amount\n1,25.50" },
+    { name: "dataflow-bi-model-postgresql.sql", content: "CREATE TABLE Sales (OrderID BIGINT);" },
+    { name: "dataflow-model-quality.json", content: '{"totalRows":1}' }
+  ]);
+  assert.equal(blob.type, "application/zip");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  assert.deepEqual(Array.from(bytes.slice(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
+  const archiveText = new TextDecoder().decode(bytes);
+  const countSignature = (signature) => archiveText.split("PK" + String.fromCharCode(...signature)).length - 1;
+  assert.equal(countSignature([0x03, 0x04]), 3);
+  assert.equal(countSignature([0x01, 0x02]), 3);
+  assert.ok(archiveText.includes("tables/Sales.csv"));
+  assert.ok(archiveText.includes("dataflow-bi-model-postgresql.sql"));
+  assert.ok(archiveText.includes("dataflow-model-quality.json"));
+  assert.ok(archiveText.includes("PK" + String.fromCharCode(0x05, 0x06)));
+});
