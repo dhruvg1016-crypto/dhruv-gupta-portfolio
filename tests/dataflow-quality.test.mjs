@@ -844,3 +844,19 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   assert.match(html, /if\(id==="model"\)\{renderModelSources\(\);if\(modelSources\.length&&!multiModelDefinition&&\$\("autoModelBtn"\)\)\$\("autoModelBtn"\)\.click\(\)\}/);
   assert.match(html, /Continue to Data Modelling →/);
 });
+
+test("DataFlow end-to-end test lab is linked, uses a messy fixture, checks expected calculations and has valid JavaScript", () => {
+  const lab = fs.readFileSync(new URL("../dataflow-e2e-test.html", import.meta.url), "utf8");
+  assert.match(html, /dataflow-e2e-test\.html/);
+  assert.match(lab, /e2e-sales\.csv/);
+  assert.match(lab, /e2e-customers\.csv/);
+  assert.match(lab, /Expected North 320\.50, South 80\.00, West 50\.00/);
+  assert.match(lab, /dataflowSqlBridge\.getSources\(\)/);
+  assert.match(lab, /autoModelBtn/);
+  const openTag = "<script>";
+  const closeTag = "</script>";
+  const scriptStart = lab.indexOf(openTag);
+  const scriptEnd = lab.indexOf(closeTag, scriptStart);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
+  assert.doesNotThrow(() => new Function(lab.slice(scriptStart + openTag.length, scriptEnd)));
+});
