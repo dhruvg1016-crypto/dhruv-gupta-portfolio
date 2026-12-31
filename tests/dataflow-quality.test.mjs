@@ -782,7 +782,12 @@ test("DataFlow mode choices preserve existing safe defaults and manual review co
   assert.match(html, /Apply recommended changes/);
   assert.match(html, /Preview changes and undo applied actions/);
   assert.match(html, /Relationships — select those to include/);
-  assert.match(html, /Build model & export for BI platforms/);\n  assert.match(html, /function modelZip\\(files\\)/);\n  assert.match(html, /function exportBuiltModel\\(relations\\)/);\n  assert.match(html, /dataflow-bi-model\\.zip/);\n  assert.match(html, /foreignKeyEnforced:referentiallyValid/);\n  assert.match(html, /orphanKeyCount:orphanCount/);
+  assert.match(html, /Build model & export for BI platforms/);
+  assert.match(html, /function modelZip\\(files\\)/);
+  assert.match(html, /function exportBuiltModel\\(relations\\)/);
+  assert.match(html, /dataflow-bi-model\\.zip/);
+  assert.match(html, /foreignKeyEnforced:referentiallyValid/);
+  assert.match(html, /orphanKeyCount:orphanCount/);
 });
 
 
