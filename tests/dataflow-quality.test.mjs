@@ -1285,6 +1285,9 @@ test("cleaning and transformation opens three focused method workspaces", () => 
   const manual = html.slice(html.indexOf('<section class="view" id="manualChooser">'), html.indexOf('<section class="view" id="basic">'));
   assert.match(manual, /data-goto="clean"/);
   assert.match(manual, /data-goto="transform"/);
+  assert.match(html.slice(html.indexOf('<section class="view" id="clean">'), html.indexOf('<section class="view" id="transform">')), /data-upload-mode="manualBasic"/);
+  assert.match(html.slice(html.indexOf('<section class="view" id="transform">')), /data-upload-mode="manualAdvanced"/);
+
   assert.match(html, /view\.workspace-modal/);
   assert.match(html, /function go\(id\).*workspaceIds/);
   const automated = html.slice(html.indexOf('<section class="view" id="automatedWorkspace">'), html.indexOf('<section class="view" id="manualChooser">'));
