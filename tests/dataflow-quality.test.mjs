@@ -685,6 +685,16 @@ test("AI connection check and Worker status endpoint expose configuration withou
   const denied = await worker.default.fetch(blocked, {});
   assert.equal(denied.status, 403);
 });
+test("modelling upload accepts a multi-file selection with more than two datasets total", () => {
+  const input = html.match(/<input id="modelFiles"[^>]*>/);
+  assert.ok(input, "modelling file input must exist");
+  assert.match(input[0], /multiple(?:\\s|>)/, "modelling file input must allow selecting multiple files");
+  assert.match(html, /function addModelFiles\\(files\\)/);
+  assert.match(html, /Array\\.from\\(files\\|\\|\\[\\]\\)/);
+  assert.match(html, /Promise\\.all\\(list\\.map\\(function\\(file\\)/);
+  assert.match(html, /parsedFiles\\.forEach\\(function\\(source\\)\\{if\\(addModelSource\\(source\\)\\)added\\+\\+\\}/);
+});
+
 test("intelligent modelling detects relationships across three datasets, not just two", () => {
   const start = html.indexOf("function imNorm");
   const end = html.indexOf("function imRender", start);
