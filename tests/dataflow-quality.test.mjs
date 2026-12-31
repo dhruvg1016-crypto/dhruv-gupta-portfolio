@@ -1034,3 +1034,43 @@ test("BI export SQL uses real newlines and includes per-table quality reports", 
   assert.match(html, /dataflow-model-quality\.csv/);
   assert.match(html, /manifest\.quality=qualityReport/);
 });
+
+
+test("five- and ten-table models detect expected dimension-to-fact relationships", () => {
+  const modelStart = html.indexOf("function profileMultiSource");
+  const modelEnd = html.indexOf("function analyseMultipleDatasets", modelStart);
+  vm.runInContext(html.slice(modelStart, modelEnd), context);
+  for (const count of [5, 10]) {
+    context.modelSources = [{ name: "Customers.csv", headers: ["CustomerID", "Name"], rows: Array.from({ length: 50 }, (_, i) => ({ CustomerID: i + 1, Name: "C" + (i + 1) })) }];
+    for (let n = 1; n < count; n++) context.modelSources.push({ name: "Orders" + n + ".csv", headers: ["OrderID", "CustomerID", "Amount"], rows: Array.from({ length: 100 }, (_, i) => ({ OrderID: n * 1000 + i, CustomerID: (i % 50) + 1, Amount: i + 1 })) });
+    context.modelCommonColumns = [];
+    const profiles = context.modelSources.map(context.profileMultiSource);
+    const links = context.findModelRelationships(profiles);
+    assert.equal(links.length, count - 1, count + " tables should create one customer dimension link per fact table");
+    assert.ok(links.every(link => link.cardinality === "one-to-many" && link.leftSource === "Customers.csv"));
+  }
+});
+
+test("average, count and monthly aggregation reconcile independently", () => {
+  const aggStart = html.indexOf("function buildAssistantTask");
+  const aggEnd = html.indexOf("function runAssistantPlan", aggStart);
+  vm.runInContext(html.slice(aggStart, aggEnd), context);
+  context.state = { headers: ["Region", "Amount", "OrderDate"], rows: [
+    { Region: "North", Amount: 100, OrderDate: "2026-01-05" },
+    { Region: "North", Amount: 220, OrderDate: "2026-01-20" },
+    { Region: "South", Amount: 80, OrderDate: "2026-02-02" },
+    { Region: "South", Amount: "N/A", OrderDate: "2026-02-10" }
+  ] };
+  const average = context.buildAssistantTask({ label: "Average", operation: "group_average", metricColumn: "Amount", groupBy: "Region" });
+  const avg = Object.fromEntries(average.rows.map(row => [row.Region, row["Average Amount"]]));
+  assert.equal(avg.North, 160);
+  assert.equal(avg.South, 80);
+  const count = context.buildAssistantTask({ label: "Count", operation: "group_count", groupBy: "Region" });
+  const counts = Object.fromEntries(count.rows.map(row => [row.Region, row["Record count"]]));
+  assert.equal(counts.North, 2);
+  assert.equal(counts.South, 2);
+  const monthly = context.buildAssistantTask({ label: "Monthly", operation: "monthly_sum", metricColumn: "Amount", groupBy: "OrderDate" });
+  const months = Object.fromEntries(monthly.rows.map(row => [row.Month, row["Total Amount"]]));
+  assert.equal(months["2026-01"], 320);
+  assert.equal(months["2026-02"], 80);
+});
