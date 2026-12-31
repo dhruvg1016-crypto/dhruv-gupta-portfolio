@@ -1156,7 +1156,7 @@ test("BI platform exports provide a Tableau packaged workbook and clearly label 
   assert.match(html, /dataflow-powerbi-desktop-handoff\.zip/);
   assert.match(html, /nativePbixGenerated:false/);
   assert.match(html, /This ZIP is not a native \.pbix file/);
-  assert.match(html, /Export Tableau workbook \\(\.twbx\\\)/);
+  assert.ok(html.includes("Export Tableau workbook (.twbx)"));
   assert.match(html, /Export Power BI Desktop handoff/);
   assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
 });
