@@ -791,7 +791,8 @@ test("DataFlow mode choices preserve existing safe defaults and manual review co
   assert.match(html, /id="cleanModeBasic"/);
   assert.match(html, /id="cleanModeAdvanced"/);
   assert.match(html, /Apply recommended changes/);
-  assert.match(html, /Preview changes and undo applied actions/);
+  assert.match(html, /Preview AI changes/);
+  assert.match(html, /Apply reviewed changes/);
   assert.match(html, /Relationships — select those to include/);
   assert.match(html, /Build model & export for BI platforms/);
   assert.match(html, /function modelZip\(files\)/);
