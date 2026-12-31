@@ -1158,6 +1158,12 @@ test("BI platform exports provide a Tableau packaged workbook and clearly label 
   assert.match(html, /This ZIP is not a native \.pbix file/);
   assert.ok(html.includes("Export Tableau workbook (.twbx)"));
   assert.match(html, /Export Power BI Desktop handoff/);
+  assert.match(html, /starter-measures\.dax/);
+  assert.match(html, /analysis-dictionary\.csv/);
+  assert.match(html, /suggestedCrossFilterDirection:"Single"/);
+  assert.match(html, /tableau-relationship-map\.csv/);
+  assert.match(html, /tableau-data-dictionary\.csv/);
+  assert.match(html, /requiresReview/);
   assert.ok(html.includes("How to use this model in Power BI, Tableau or a database"));
   assert.ok(html.includes("relationships.csv"));
   assert.ok(html.includes("save as a native .pbix"));
