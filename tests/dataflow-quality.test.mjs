@@ -675,9 +675,9 @@ test("stage-aware AI advisor supports all analyst workflow areas and uses saved 
   for (const stage of ["overall", "cleaning", "transformation", "aggregation", "modelling", "business"]) {
     assert.match(html, new RegExp('<option value="' + stage + '">'));
   }
-  for (const stage of ["cleaning", "transformation", "aggregation", "modelling"]) {
-    assert.match(html, new RegExp('data-ai-stage="' + stage + '"'));
-  }
+  assert.match(html, /id="cleaningAiRun"/);
+  assert.match(html, /ask\("transformation",transformPrompt\)/);
+  assert.match(html, /id="cleaningAiPrompt"/);
   assert.match(html, /AI recommendations/);
   assert.match(html, /requires your approval before changing data/i);
   assert.match(html, /stage:\$\("assistantStage"\)\.value/);
