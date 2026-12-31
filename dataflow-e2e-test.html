@@ -45,6 +45,7 @@ async function run(){
   var noDuplicates=new Set(rows.map(function(r){return JSON.stringify(headers.map(function(h){return r[h]}))})).size===rows.length;
   var amounts=rows.filter(function(r){return r.Amount!==""&&r.Amount!==null&&r.Amount!==undefined});
   var cleanOk=rows.length===5&&noDuplicates&&amounts.every(function(r){return typeof r.Amount==="number"})&&rows.some(function(r){return r.Amount===""||r.Amount===null})&&rows.every(function(r){return String(r.Status)===String(r.Status).trim()});
+  check("Import schema & fixture coverage",headers.length===6&&["OrderID","CustomerID","OrderDate","Region","Amount","Status"].every(function(h){return headers.includes(h)})&&rows.some(function(r){return String(r.OrderID)==="1001"})&&rows.some(function(r){return String(r.OrderID)==="1005"}),"Expected all six sales columns and representative first/last order IDs to survive import and preparation.");
   check("Cleaning & transformation",cleanOk,"Expected 5 retained rows, 1 duplicate removed, 1 blank row removed, trimmed text, normalized N/A and numeric Amount values. Actual rows: "+rows.length+"; duplicate-free: "+noDuplicates+"; numeric amounts: "+amounts.length+"/4.");
   app.querySelector('[data-view="quality"]').click();await wait(150);
   var qScore=parseInt(app.getElementById("qScore").textContent,10),qMissing=parseInt(app.getElementById("qMissing").textContent,10),qDup=parseInt(app.getElementById("qDuplicates").textContent,10);
