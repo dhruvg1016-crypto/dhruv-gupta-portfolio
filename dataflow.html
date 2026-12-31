@@ -70,6 +70,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 .view.workspace-modal .workspace-heading{position:sticky;top:-1px;z-index:5;background:var(--bg);padding:6px 0 12px}
 body.cleaning-modal-open{overflow:hidden}
 @media(max-width:700px){.view.workspace-modal{inset:1vh 1vw!important;width:98vw;height:98vh;padding:14px;border-radius:16px}.cleaning-method-grid{grid-template-columns:1fr}.cleaning-method-card{min-height:155px}.workspace-heading{align-items:flex-start}.workspace-heading .btn{flex-shrink:0}}
+#automatedWorkspace .automation-level-panel{display:none!important}
 </style>
 </head>
 <body>
@@ -293,8 +294,8 @@ body.cleaning-modal-open{overflow:hidden}
  <section class="view" id="cleaning">
   <div class="welcome"><div><div class="eyebrow">STEP 02 · PREPARE YOUR DATA</div><h1 class="heading">Cleaning & Transformation</h1><p class="sub">Choose how you want to prepare your dataset. Each method opens in its own focused workspace.</p></div><div class="welcome-actions"><button class="btn" data-goto="data">← Data Import</button></div></div>
   <div class="grid3 cleaning-method-grid">
-   <button class="step cleaning-method-card" type="button" data-goto="basic"><span class="number">01 · AUTOMATED</span><b>Basic Cleaning & Transformation</b><span>Handle common data-quality issues and safe, routine transformations.</span><span class="method-cta">Open Basic workspace →</span></button>
-   <button class="step cleaning-method-card" type="button" data-goto="advanced"><span class="number">02 · AUTOMATED</span><b>Advanced Cleaning & Transformation</b><span>Deeper profiling, consistency checks, anomaly assessment and advanced preparation.</span><span class="method-cta">Open Advanced workspace →</span></button>
+   <button class="step cleaning-method-card" type="button" data-cleaning-mode="basic"><span class="number">01 · AUTOMATED</span><b>Basic Cleaning & Transformation</b><span>Handle common data-quality issues and safe, routine transformations.</span><span class="method-cta">Open Basic workspace →</span></button>
+   <button class="step cleaning-method-card" type="button" data-cleaning-mode="advanced"><span class="number">02 · AUTOMATED</span><b>Advanced Cleaning & Transformation</b><span>Deeper profiling, consistency checks, anomaly assessment and advanced preparation.</span><span class="method-cta">Open Advanced workspace →</span></button>
    <button class="step cleaning-method-card" type="button" data-goto="manualChooser"><span class="number">03 · MANUAL</span><b>Manual Cleaning & Transformation</b><span>Choose and control each cleaning and transformation operation yourself.</span><span class="method-cta">Choose manual level →</span></button>
   </div>
   <div class="note" style="margin-top:14px">Data safety: original values are preserved until an operation is reviewed and applied. Missing, null and blank values are never filled automatically without your decision.</div>
