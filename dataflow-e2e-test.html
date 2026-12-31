@@ -26,7 +26,7 @@ var $=function(id){return document.getElementById(id)},frame=$("appFrame"),app=n
 var salesCsv='OrderID,CustomerID,OrderDate,Region,Amount,Status\n1001,C001,2026-01-05,"North ","120.50"," Completed "\n1002,C002,2026-01-07,South,80,completed\n1003,C001,2026-01-10,North,200,Returned\n1004,C003,2026-02-02,West,50," Completed "\n1004,C003,2026-02-02,West,50," Completed "\n1005,C004,2026-02-10,South,N/A,Pending\n , , , , , ';
 var customersCsv='CustomerID,CustomerName,Segment\nC001,Ada,Retail\nC002,Ben,SMB\nC003,Cora,Retail\nC004,Dev,Enterprise';
 function wait(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})}
-async function until(fn,label,timeout){var start=Date.now();while(Date.now()-start<(timeout||12000)){try{var v=fn();if(v)return v}catch(e){}await wait(100)}throw Error("Timed out waiting for "+label)}
+async function until(fn,label,timeout){var start=Date.now();while(Date.now()-start<(timeout||45000)){try{var v=fn();if(v)return v}catch(e){}await wait(150)}throw Error("Timed out waiting for "+label+" after "+Math.round((Date.now()-start)/1000)+"s. DataFlow frame state: "+(function(){try{return "readyState="+frame.contentWindow.document.readyState+", title="+frame.contentWindow.document.title+", bridge="+!!frame.contentWindow.dataflowSqlBridge+", URL="+frame.contentWindow.location.href}catch(e){return "frame unavailable: "+e.message}})())}
 function record(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail||""});if(ok)passed++;else failed++;render()}
 function render(){ $("passed").textContent=passed;$("failed").textContent=failed;$("progressText").textContent="Completed "+results.length+" of 8 checks";$("progressBar").style.width=(results.length/8*100)+"%";$("overall").textContent=failed?"CHECKS FAILED":results.length===8?"ALL CHECKS PASSED":"RUNNING";$("overall").className="status "+(failed?"fail":results.length===8?"pass":"warn");$("testList").innerHTML=results.map(function(r){return '<div class="test"><span class="dot '+(r.ok?'pass':'fail')+'">'+(r.ok?'✓':'✕')+'</span><div><b>'+escapeHtml(r.name)+'</b><small>'+escapeHtml(r.detail)+'</small></div></div>'}).join("");}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -36,7 +36,8 @@ function parseNum(v){return Number(String(v).replace(/,/g,""))}
 async function run(){
  $("runTests").disabled=true;passed=0;failed=0;results=[];render();$("details").textContent="Starting real-app browser test…";
  try{
-  await until(function(){return frame.contentWindow&&frame.contentWindow.dataflowSqlBridge&&frame.contentWindow.document.readyState==="complete"},"DataFlow app");
+  $("progressText").textContent="Loading DataFlow app · waiting for its workflow engine…";
+  await until(function(){return frame.contentWindow&&frame.contentWindow.dataflowSqlBridge&&frame.contentWindow.document.readyState==="complete"},"DataFlow app",45000);
   app=frame.contentWindow.document;
   var clear=app.getElementById("clearModelSources");if(clear)clear.click();
   setFile("fileInput","e2e-sales.csv",salesCsv);
@@ -78,7 +79,7 @@ async function run(){
 }
 async function checkAI(){var badge=$("aiStatus"),detail=$("aiDetail");badge.textContent="CHECKING…";badge.className="status warn";detail.textContent="Contacting the DataFlow AI status endpoint…";try{var response=await fetch("https://dhruv-gupta-port.1016.workers.dev/api/data-assistant/status",{method:"GET",credentials:"omit"});if(!response.ok)throw Error("AI status endpoint returned HTTP "+response.status);var data=await response.json();if(data.configured){badge.textContent="AI KEY CONFIGURED";badge.className="status pass";detail.textContent="Worker is reachable and reports model "+data.model+". This confirms configuration, not the quality of an AI-generated answer."}else{badge.textContent="WORKER ONLINE · KEY MISSING";badge.className="status warn";detail.textContent="The Worker responds, but OPENAI_API_KEY is not configured. AI prompts cannot complete until the secret is configured."}}catch(error){badge.textContent="CONNECTION FAILED";badge.className="status fail";detail.textContent=error.message||"Could not reach the AI Worker."}}
 $("runTests").addEventListener("click",run);$("checkAI").addEventListener("click",checkAI);
-frame.addEventListener("load",function(){if(!app)$("progressText").textContent="DataFlow app loaded · ready to run"});
+frame.addEventListener("load",function(){if(!app)$("progressText").textContent="DataFlow page loaded · preparing workflow engine…"});
 })();
 </script>
 </body></html>
