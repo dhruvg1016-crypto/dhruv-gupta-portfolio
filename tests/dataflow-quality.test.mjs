@@ -1022,3 +1022,15 @@ test("main ETL Excel import keeps the first worksheet active and stages remainin
   assert.match(html, /acceptData\(primary,\{name:file\.name\+" · "\+primary\.sheetName,size:file\.size\}\)/);
   assert.match(html, /sheets\.forEach\(function\(sheet\)\{if\(addModelSource\(\{name:file\.name\+" · "\+sheet\.sheetName,rows:sheet\.rows,headers:sheet\.headers\}\)\)added\+\+\}\)/);
 });
+
+
+test("BI export SQL uses real newlines and includes per-table quality reports", () => {
+  assert.match(html, /function buildModelQualityReport\(tables\)/);
+  assert.match(html, /duplicateRowCount:duplicateRows/);
+  assert.match(html, /missingCount:values\.length-present\.length/);
+  assert.match(html, /uniquenessPercent:present\.length\?Number\(\(distinct\.size\/present\.length\*100\)\.toFixed\(2\)\):0/);
+  assert.match(html, /var postgresSql=sql\.join\("\\n"\)/);
+  assert.match(html, /dataflow-model-quality\.json/);
+  assert.match(html, /dataflow-model-quality\.csv/);
+  assert.match(html, /manifest\.quality=qualityReport/);
+});
