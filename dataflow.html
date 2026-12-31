@@ -298,6 +298,7 @@ body.cleaning-modal-open{overflow:hidden}
    <button class="step cleaning-method-card" type="button" data-goto="manualChooser"><span class="number">03 · MANUAL</span><b>Manual Cleaning & Transformation</b><span>Choose and control each cleaning and transformation operation yourself.</span><span class="method-cta">Choose manual level →</span></button>
   </div>
   <div class="note" style="margin-top:14px">Data safety: original values are preserved until an operation is reviewed and applied. Missing, null and blank values are never filled automatically without your decision.</div>
+  <div hidden aria-hidden="true"><button id="cleanModeBasic" type="button"></button><button id="cleanModeAdvanced" type="button"></button><button id="cleaningUploadBtn" type="button"></button><button id="cleaningAiRun" type="button"></button><span id="cleanModeDescription"></span><span id="cleanAiStatus"></span><div id="cleaningAiResult"></div><div id="cleaningMissingControls"></div><div id="assistantChangePreview"></div></div>
  </section>
 
  <section class="view" id="manualChooser">
@@ -309,7 +310,7 @@ body.cleaning-modal-open{overflow:hidden}
  </section>
 
  <section class="view" id="basic">
-  <div class="welcome"><div><div class="eyebrow">BASIC CLEANING · AUTOMATED</div><h1 class="heading">Prepare your dataset automatically.</h1><p class="sub">Upload a file to automatically scan it, apply safe default cleaning and standardise clearly identifiable data types. No setup is required.</p></div><div class="welcome-actions"><button class="btn primary" data-upload-mode="basic">＋ Upload dataset</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
+  <div class="welcome"><div><div class="eyebrow">AUTOMATED BASIC · CLEANING & TRANSFORMATION</div><h1 class="heading">Prepare your dataset automatically.</h1><p class="sub">Upload a file to automatically scan it, apply safe default cleaning and standardise clearly identifiable data types. No setup is required.</p></div><div class="welcome-actions"><button class="btn primary" data-upload-mode="basic">＋ Upload dataset</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
   <article class="panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ AI-assisted Basic cleaning</h2><p class="tiny muted">Ask AI to scan the dataset and suggest safe, routine fixes in plain language.</p></div><span class="pill good">AI assistance</span></div>
    <div class="formrow"><input class="field" id="basicAiPrompt" placeholder="Optional: tell AI what to focus on (e.g. standardise text and numbers)" style="flex:1"><button class="btn primary" id="basicAiRun">Scan with AI</button></div>
@@ -320,7 +321,7 @@ body.cleaning-modal-open{overflow:hidden}
  </section>
 
  <section class="view" id="clean">
-  <div class="welcome"><div><div class="eyebrow">MANUAL CLEANING · USER CONTROL</div><h1 class="heading">Choose every cleaning step.</h1><p class="sub">Select the column, choose the treatment and apply it yourself. No AI or automatic cleaning runs in this manual workspace.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Manual transformations</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
+  <div class="welcome"><div><div class="eyebrow">MANUAL BASIC · CLEANING & TRANSFORMATION</div><h1 class="heading">Choose every cleaning step.</h1><p class="sub">Select the column, choose the treatment and apply it yourself. No AI or automatic cleaning runs in this manual workspace.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Manual transformations</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ Automatic cleaning</h2><p class="tiny muted" style="margin:4px 0 0">Safe fixes are applied automatically. You only need to answer when DataFlow cannot safely decide.</p></div><span class="pill good">Simple guided cleaning</span></div>
    <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Run automatic cleaning</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
@@ -417,7 +418,7 @@ body.cleaning-modal-open{overflow:hidden}
  </section>
 
  <section class="view" id="advanced">
-  <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · AI AUTOMATED</div><h1 class="heading">Let AI assess your data.</h1><p class="sub">AI reviews the dataset profile, explains quality issues and recommends advanced cleaning or transformation steps. You stay in control of every change.</p></div><div class="welcome-actions"><button class="btn" data-goto="cleaning">Back to cleaning modes</button><button class="btn" data-goto="model">Continue to modelling</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
+  <div class="welcome"><div><div class="eyebrow">AUTOMATED ADVANCED · CLEANING & TRANSFORMATION</div><h1 class="heading">Let AI assess your data.</h1><p class="sub">AI reviews the dataset profile, explains quality issues and recommends advanced cleaning or transformation steps. You stay in control of every change.</p></div><div class="welcome-actions"><button class="btn" data-goto="cleaning">Back to cleaning modes</button><button class="btn" data-goto="model">Continue to modelling</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
   <article class="panel" style="margin-bottom:14px">
    <div class="panel-title"><div><h2>✦ AI Advanced Cleaning & Transformation</h2><p class="tiny muted">Describe your goal or let AI assess the dataset using data-quality best practices.</p></div><span class="pill good">AI assistance</span></div>
    <div class="formrow"><input class="field" id="advancedAiPrompt" placeholder="Example: assess data quality and recommend suitable cleaning" style="flex:1"><button class="btn primary" id="advancedAiRun">Run AI assessment</button></div>
@@ -428,7 +429,7 @@ body.cleaning-modal-open{overflow:hidden}
  </section>
 
  <section class="view" id="transform">
-  <div class="welcome"><div><div class="eyebrow">ADVANCED TRANSFORMATION · MANUAL CONTROL</div><h1 class="heading">Shape data for your question.</h1><p class="sub">Use advanced column, text, numeric and row operations. Preview the impact, confirm each change and undo it whenever needed.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="clean">← Cleaning tools</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
+  <div class="welcome"><div><div class="eyebrow">MANUAL ADVANCED · CLEANING & TRANSFORMATION</div><h1 class="heading">Shape data for your question.</h1><p class="sub">Use advanced column, text, numeric and row operations. Preview the impact, confirm each change and undo it whenever needed.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="clean">← Cleaning tools</button><button class="btn" data-goto="cleaning">Back to modes</button><button class="btn" type="button" data-goto="cleaning">✕ Close workspace</button></div></div>
   <div class="grid2">
    <article class="panel"><div class="panel-title"><h2>Column transformations</h2></div><div class="action-list">
     <div class="action"><div><b>Rename a column</b><small>Give a field a clearer name.</small></div><button class="btn" data-action="rename">Configure</button></div>
