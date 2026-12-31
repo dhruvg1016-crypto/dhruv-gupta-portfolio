@@ -32,6 +32,7 @@ function record(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail||"
 function render(){ $("passed").textContent=passed;$("failed").textContent=failed;$("progressText").textContent="Completed "+results.length+" of 8 checks";$("progressBar").style.width=(results.length/8*100)+"%";$("overall").textContent=failed?"CHECKS FAILED":results.length===8?"ALL CHECKS PASSED":"RUNNING";$("overall").className="status "+(failed?"fail":results.length===8?"pass":"warn");$("testList").innerHTML=results.map(function(r){return '<div class="test"><span class="dot '+(r.ok?'pass':'fail')+'">'+(r.ok?'✓':'✕')+'</span><div><b>'+escapeHtml(r.name)+'</b><small>'+escapeHtml(r.detail)+'</small></div></div>'}).join("");}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function setFile(inputId,name,content){var w=frame.contentWindow,input=app.getElementById(inputId),transfer=new w.DataTransfer();transfer.items.add(new w.File([content],name,{type:"text/csv"}));input.files=transfer.files;input.dispatchEvent(new w.Event("change",{bubbles:true}))}
+function setFiles(inputId,files){var w=frame.contentWindow,input=app.getElementById(inputId),transfer=new w.DataTransfer();files.forEach(function(file){transfer.items.add(new w.File([file.content],file.name,{type:"text/csv"}))});input.files=transfer.files;input.dispatchEvent(new w.Event("change",{bubbles:true}))}
 function check(name,condition,detail){record(name,condition,detail)}
 function parseNum(v){return Number(String(v).replace(/,/g,""))}
 async function run(){
@@ -54,11 +55,10 @@ async function run(){
   var qualityOk=qScore===99&&qMissing===1&&qDup===0;
   check("Data quality score & metrics",qualityOk,"Expected score 99/100, 1 missing cell retained (not guessed), 0 duplicate rows after cleaning. Actual: score "+qScore+", missing "+qMissing+", duplicates "+qDup+".");
   app.getElementById("addCurrentModelData").click();
-  setFile("modelFiles","e2e-customers.csv",customersCsv);
-  setFile("modelFiles","e2e-regions.csv",regionsCsv);
+  setFiles("modelFiles",[{name:"e2e-customers.csv",content:customersCsv},{name:"e2e-regions.csv",content:regionsCsv}]);
   await until(function(){return frame.contentWindow.dataflowModelWorkspace&&frame.contentWindow.dataflowModelWorkspace.getSources().length===3},"three model workspace sources");
   var sources=frame.contentWindow.dataflowModelWorkspace.getSources();
-  check("No-download stage handoff",sources.length===3&&sources[0].rows.length===5&&sources[1].rows.length===4&&sources[2].rows.length===3,"Three prepared tables (sales, customers and regions) were passed directly into the modelling workspace in memory. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
+  check("No-download stage handoff",sources.length===3&&sources[0].rows.length===5&&sources[1].rows.length===4&&sources[2].rows.length===3,"Three prepared tables (sales, customers and regions) were passed directly into the modelling workspace in memory; the two dimension files were selected together in one multi-file upload. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
   app.getElementById("autoModelBtn").click();await wait(300);
   var modelText=app.getElementById("multiModelOutput").textContent;
   var relationshipCount=(modelText.match(/many-to-one/g)||[]).length;
