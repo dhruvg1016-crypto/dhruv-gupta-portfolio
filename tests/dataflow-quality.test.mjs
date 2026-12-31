@@ -1240,6 +1240,13 @@ test("upload preview runs local EDA only on request and offers a single cleaning
   assert.match(html, /function renderUploadEDA\(\)/);
   assert.ok(html.includes('id="edaColumns"'));
   assert.ok(html.includes('id="edaPreview"'));
+  assert.ok(html.includes('id="edaRoleSummary"'));
+  assert.ok(html.includes('id="edaNumericStats"'));
+  assert.ok(html.includes('id="edaCategoryStats"'));
+  assert.ok(html.includes('id="edaDateStats"'));
+  assert.ok(html.includes('Suggested role'));
+  assert.ok(html.includes('Std. deviation'));
+  assert.ok(html.includes('Most frequent'));
   assert.ok(html.includes('id="scanDataBtn"'));
   assert.ok(html.includes('id="scanDataStatus"'));
   assert.ok(html.includes('id="edaContinueBtn"'));
