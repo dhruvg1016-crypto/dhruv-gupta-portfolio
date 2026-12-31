@@ -1146,3 +1146,17 @@ test("BI ZIP writer creates a valid multi-entry ZIP archive at runtime", async (
   assert.ok(archiveText.includes("dataflow-model-quality.json"));
   assert.ok(archiveText.includes("PK" + String.fromCharCode(0x05, 0x06)));
 });
+
+test("BI platform exports provide a Tableau packaged workbook and clearly label Power BI as a Desktop handoff", () => {
+  assert.match(html, /function imBuildTableauWorkbook\(profiles,relations\)/);
+  assert.match(html, /function imExportTableauWorkbook\(profiles,relations\)/);
+  assert.match(html, /dataflow-tableau-workbook\.twbx/);
+  assert.match(html, /DataFlow-Tableau\.twb/);
+  assert.match(html, /function imExportPowerBIKit\(profiles,relations\)/);
+  assert.match(html, /dataflow-powerbi-desktop-handoff\.zip/);
+  assert.match(html, /nativePbixGenerated:false/);
+  assert.match(html, /This ZIP is not a native \.pbix file/);
+  assert.ok(html.includes("Export Tableau workbook (.twbx)"));
+  assert.match(html, /Export Power BI Desktop handoff/);
+  assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
+});
