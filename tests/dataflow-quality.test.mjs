@@ -1222,7 +1222,7 @@ test("Cleaning workspace displays a searchable paginated live dataset grid", () 
 test("advanced automatic cleaning applies safe fixes without an unnecessary confirmation dialog", () => {
   assert.ok(html.includes('state.rows=rows;commit("Advanced automatic cleaning & transformation"'));
   assert.ok(!html.includes('confirm("Apply this advanced cleaning and transformation plan?'));
-  assert.ok(html.includes("review missing values, duplicate choices, outliers and ambiguous dates for custom treatment"));
+  assert.ok(html.includes("Safe fixes are applied automatically. You only need to answer when DataFlow cannot safely decide."));
 });
 
 test("basic and advanced import preparation both run the shared safe preparation pipeline", () => {
