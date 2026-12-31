@@ -1190,3 +1190,31 @@ test("Direct aggregation import restores the active Data Import state when leavi
   assert.match(html, /if\(id!=="aggregation"&&aggregationReturnState\)\{Object\.keys\(state\)\.forEach/);
   assert.match(html, /aggregationReturnState=null;updateAll\(\)/);
 });
+
+
+
+test("DataFlow main importer accepts ZIP archives and exposes the ZIP option", () => {
+  assert.ok(html.includes('accept=".csv,.xlsx,.xls,.json,.zip'));
+  assert.ok(html.includes("application/zip"));
+  assert.ok(html.includes("function readZipEntries(file)"));
+  assert.ok(html.includes("function parseArchiveFile(file)"));
+  assert.ok(html.includes("function loadZipFile(file)"));
+  assert.ok(html.includes('if(ext==="zip"){loadZipFile(file);return}'));
+});
+
+test("ZIP importer enforces archive safety limits and skips unsafe paths", () => {
+  const start = html.indexOf("async function readZipEntries");
+  const end = html.indexOf("function parseArchiveFile", start);
+  assert.ok(start >= 0 && end > start);
+  const zipReader = html.slice(start, end);
+  for (const guard of [
+    "count>50",
+    "25*1024*1024",
+    "100*1024*1024",
+    "uncompressed/compressed>200",
+    "flags&1",
+    "method!==0&&method!==8",
+    'part===".."',
+    'name.startsWith("__MACOSX/")'
+  ]) assert.ok(zipReader.includes(guard), `ZIP safety guard missing: ${guard}`);
+});
