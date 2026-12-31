@@ -894,7 +894,7 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   const modelStep = html.indexOf('data-view="model"><span class="ico">◇</span>03 · Data Modelling');
   const aggregateStep = html.indexOf('data-view="aggregation"><span class="ico">▤</span>04 · Data Aggregation');
   assert.ok(importStep >= 0 && importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
-  assert.match(html, /go\(launchCleaning\?"cleaning":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="manualBasic"\?"clean":selectedPrepMode==="manualAdvanced"\?"transform":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
   assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
   assert.match(html, /id="aggregationDatasetSelect"/);
@@ -1229,21 +1229,36 @@ test("advanced automatic cleaning applies safe fixes without an unnecessary conf
 
 test("default upload preserves the original values until a cleaning mode is chosen", () => {
   assert.match(html, /var launchCleaning=selectedPrepMode==="cleaning";var auto=\(selectedPrepMode==="basic"\|\|selectedPrepMode==="advanced"\)\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
-  assert.match(html, /go\(launchCleaning\?"cleaning":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"automatedWorkspace":selectedPrepMode==="manualBasic"\?"clean":selectedPrepMode==="manualAdvanced"\?"transform":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.ok(html.includes("function runBasicPreparationNow()"));
   assert.ok(html.includes("function runDefaultAutoPreparation()"));
   assert.ok(html.includes("function applyAutoClean()"));
 });
 
-test("upload automatically builds local EDA with a row preview and download or workflow actions", () => {
+test("upload preview runs local EDA only on request and offers a single cleaning handoff", () => {
   assert.ok(html.includes('id="uploadEDA"'));
   assert.match(html, /function renderUploadEDA\(\)/);
   assert.ok(html.includes('id="edaColumns"'));
   assert.ok(html.includes('id="edaPreview"'));
-  assert.ok(html.includes('id="edaBasicBtn"'));
-  assert.ok(html.includes('id="edaAdvancedBtn"'));
+  assert.ok(html.includes('id="edaRoleSummary"'));
+  assert.ok(html.includes('id="edaNumericStats"'));
+  assert.ok(html.includes('id="edaCategoryStats"'));
+  assert.ok(html.includes('id="edaDateStats"'));
+  assert.ok(html.includes('Suggested role'));
+  assert.ok(html.includes('Std. deviation'));
+  assert.ok(html.includes('Most frequent'));
+  assert.ok(html.includes('id="scanDataBtn"'));
+  assert.ok(html.includes('id="scanDataStatus"'));
+  assert.ok(html.includes('id="edaContinueBtn"'));
+  assert.ok(!html.includes('id="edaBasicBtn"'));
+  assert.ok(!html.includes('id="edaAdvancedBtn"'));
   assert.ok(!html.includes('id="edaManualBtn"'));
   assert.ok(html.includes('id="edaModelBtn"'));
+  assert.match(html, /if\(!state\.headers\.length\|\|!dataScanRequested\)\{panel\.style\.display="none";return\}/);
+  assert.match(html, /dataScanRequested=true;renderUploadEDA\(\)/);
+  assert.ok(html.indexOf('id="uploadPanel"') < html.indexOf('id="sqlWorkspacePanel"'));
+  assert.ok(html.indexOf('id="sqlWorkspacePanel"') < html.indexOf('id="tableArea"'));
+  assert.ok(html.indexOf('id="tableArea"') < html.indexOf('id="uploadEDA"'));
   assert.match(html, /updateAll\(\);renderUploadEDA\(\)/);
 });
 
@@ -1262,18 +1277,31 @@ test("aggregation results can be downloaded as JSON, CSV and Excel", () => {
   assert.ok(html.includes("Download aggregation results (Excel)"));
 });
 
-test("cleaning workspace is one AI-assisted basic/advanced cleaning and transformation flow", () => {
-  const workspace = html.slice(html.indexOf('<section class="view" id="cleaning">'), html.indexOf('<section class="view" id="basic">'));
-  assert.match(workspace, /id="cleanModeBasic"/);
-  assert.match(workspace, /id="cleanModeAdvanced"/);
-  assert.match(workspace, /id="cleaningUploadBtn"/);
-  assert.match(workspace, /id="unifiedCleaningGrid"/);
-  assert.match(workspace, /id="cleaningAiRun"/);
-  assert.match(workspace, /id="cleaningMissingControls"/);
-  assert.match(workspace, /data-export="csv"/);
-  assert.match(workspace, /data-export="xlsx"/);
-  assert.match(workspace, /data-export="json"/);
-  assert.doesNotMatch(workspace, /Manual cleaning & transformation|Open Manual Cleaning|Manual Transformations/);
+test("cleaning and transformation opens three focused method workspaces", () => {
+  const workspace = html.slice(html.indexOf('<section class="view" id="cleaning">'), html.indexOf('<section class="view" id="manualChooser">'));
+  assert.match(workspace, /data-cleaning-mode="basic"/);
+  assert.match(workspace, /data-cleaning-mode="advanced"/);
+  assert.match(workspace, /data-goto="manualChooser"/);
+  const manual = html.slice(html.indexOf('<section class="view" id="manualChooser">'), html.indexOf('<section class="view" id="basic">'));
+  assert.match(manual, /data-goto="clean"/);
+  assert.match(manual, /data-goto="transform"/);
+  assert.match(html.slice(html.indexOf('<section class="view" id="clean">'), html.indexOf('<section class="view" id="transform">')), /data-upload-mode="manualBasic"/);
+  assert.match(html.slice(html.indexOf('<section class="view" id="transform">')), /data-upload-mode="manualAdvanced"/);
+
+  assert.match(html, /view\.workspace-modal/);
+  assert.match(html, /function go\(id\).*workspaceIds/);
+  const automated = html.slice(html.indexOf('<section class="view" id="automatedWorkspace">'), html.indexOf('<section class="view" id="manualChooser">'));
+  assert.match(automated, /id="cleaningUploadBtn"/);
+  assert.match(automated, /id="cleaningAiRun"/);
+  assert.match(automated, /id="unifiedCleaningGrid"/);
+  assert.match(automated, /id="cleaningBeforeAfter"/);
+  assert.match(automated, /id="cleaningBeforeTable"/);
+  assert.match(automated, /id="cleaningAfterTable"/);
+  assert.match(html, /function renderCleaningBeforeAfter\(\)/);
+  assert.match(automated, /data-export="csv"/);
+  assert.match(automated, /data-export="xlsx"/);
+  assert.match(automated, /data-export="json"/);
+  assert.match(html, /go\(launchCleaning\?"automatedWorkspace"/);
   assert.match(html, /async function runAutomatedCleaningAI/);
   assert.match(html, /AI receives column names, inferred types and aggregate quality statistics—not your dataset rows or cell values/);
 });
