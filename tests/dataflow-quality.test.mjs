@@ -1100,3 +1100,23 @@ test("BI package contains Power BI DAX measures and Tableau relationship mapping
   assert.match(html, /Model view and create relationships listed in dataflow-bi-model\.json/);
   assert.match(html, /These are interoperable starter assets, not native PBIX or Tableau workbook files/);
 });
+
+
+test("model quality report computes row duplicates, missing values and key uniqueness", () => {
+  const typeStart = html.indexOf("function modelSqlType");
+  const typeEnd = html.indexOf("function modelSqlValue", typeStart);
+  vm.runInContext(html.slice(typeStart, typeEnd), context);
+  const qualityStart = html.indexOf("function buildModelQualityReport");
+  const qualityEnd = html.indexOf("function exportBuiltModel", qualityStart);
+  vm.runInContext(html.slice(qualityStart, qualityEnd), context);
+  const report = context.buildModelQualityReport([{ table: "Sales", source: { name: "Sales.csv", headers: ["ID", "Amount"], rows: [
+    { ID: 1, Amount: 10 }, { ID: 2, Amount: null }, { ID: 2, Amount: null }
+  ] } }]);
+  assert.equal(report.totalTables, 1);
+  assert.equal(report.totalRows, 3);
+  assert.equal(report.totalDuplicateRows, 1);
+  const id = report.tables[0].columns.find(column => column.column === "ID");
+  const amount = report.tables[0].columns.find(column => column.column === "Amount");
+  assert.equal(id.uniquenessPercent, 66.67);
+  assert.equal(amount.missingCount, 2);
+});
