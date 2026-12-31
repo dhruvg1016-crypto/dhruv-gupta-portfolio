@@ -53,6 +53,14 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 .aggregation-layout{grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);align-items:start}
 .model-columns{display:grid;gap:7px}.model-column{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,.55fr);gap:9px;align-items:center;border:1px solid var(--line);background:#ffffff04;border-radius:10px;padding:9px 11px}.model-column small{display:block;color:var(--muted);font-size:10px}.model-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.model-summary .metric{padding:11px}.model-summary strong{font-size:19px}@media(max-width:680px){.aggregation-layout{grid-template-columns:1fr}.model-column{grid-template-columns:1fr}.model-summary{grid-template-columns:1fr 1fr}}
 @media print{body *{visibility:hidden!important}#reportPrint,#reportPrint *{visibility:visible!important}#reportPrint{display:block!important;position:absolute;left:0;top:0;width:100%;padding:24px;background:#fff;color:#111;font:14px/1.5 Arial,sans-serif}#reportPrint h1{font-size:22px}#reportPrint h2{font-size:16px;margin-top:20px}#reportPrint table{width:100%;border-collapse:collapse}#reportPrint td,#reportPrint th{border:1px solid #bbb;padding:6px;text-align:left}}#reportPrint{display:none}
+
+/* Keep the cleaning workspace focused; advanced controls remain available in their dedicated tools. */
+#clean #guidedCleaning,
+#clean > .grid2 { display:none !important; }
+#clean #autoApplyBtn,
+#clean .auto-clean-panel .formrow:has(#autoDedupeCheck) { display:none !important; }
+#clean .auto-clean-panel .panel-title { margin-bottom:8px; }
+#clean .auto-clean-panel details { margin-top:12px; }
 </style>
 </head>
 <body>
@@ -280,11 +288,11 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
  </section>
 
  <section class="view" id="clean">
-  <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · MANUAL CONTROL</div><h1 class="heading">Clean with confidence.</h1><p class="sub">Choose a clear action, review the impact and keep every change reversible.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">Transformation tools →</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
+  <div class="welcome"><div><div class="eyebrow">ADVANCED CLEANING · MANUAL CONTROL</div><h1 class="heading">Clean with confidence.</h1><p class="sub">DataFlow handles safe fixes automatically. It will ask you only when your choice is needed, such as what to put in blank cells.</p></div><div class="welcome-actions"><button class="btn" data-upload-mode="advanced">＋ Upload dataset</button><button class="btn" data-goto="transform">More tools</button><button class="btn" data-goto="cleaning">Back to modes</button></div></div>
   <article class="panel auto-clean-panel" style="margin-bottom:14px">
-   <div class="panel-title"><div><h2>✦ Automated cleaning assistant</h2><p class="tiny muted" style="margin:4px 0 0">Automatically apply safe fixes, then ask only for choices that need your judgement.</p></div><span class="pill good">Auto + custom review</span></div>
+   <div class="panel-title"><div><h2>✦ Automatic cleaning</h2><p class="tiny muted" style="margin:4px 0 0">Safe fixes are applied automatically. You only need to answer when DataFlow cannot safely decide.</p></div><span class="pill good">Simple guided cleaning</span></div>
    <div class="toolbar" style="margin-top:8px"><div class="formrow"><button class="btn primary" id="autoScanBtn">Run automatic cleaning</button><button class="btn" id="autoApplyBtn" disabled>Apply recommended changes</button></div><div class="formrow"><label class="tiny muted"><input type="checkbox" id="autoDedupeCheck"> Remove exact duplicates</label><label class="tiny muted"><input type="checkbox" id="autoTextCaseCheck"> Standardise obvious name/location text to Title Case</label></div></div>
-   <div id="autoCleanResults" class="empty" aria-live="polite">Import a dataset, then scan it to get a cleaning plan. Your original upload remains unchanged.</div>
+   <div id="autoCleanResults" class="empty" aria-live="polite">Upload a dataset. DataFlow will clean obvious issues automatically and ask you only about decisions that need your input.</div>
    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;padding:9px 0">Custom validation rules <span class="tiny muted">· define your own checks</span></summary>
     <div class="formrow" style="margin-top:10px;flex-wrap:wrap">
      <select id="validationColumn" aria-label="Validation column"><option value="">Choose column</option></select>
@@ -307,7 +315,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    </details>
   </article>
   <article class="panel" id="guidedCleaning" style="margin-bottom:14px">
-   <div class="panel-title"><div><h2>Guided cleaning</h2><p class="tiny muted" style="margin:4px 0 0">Choose an issue to see a simple treatment and preview before changing your data.</p></div><span class="pill">Step by step</span></div>
+   <div class="panel-title"><div><h2>Guided cleaning</h2><p class="tiny muted" style="margin:4px 0 0">Optional: open this only if you want to choose a custom cleaning action.</p></div><span class="pill">Step by step</span></div>
    <div class="formrow">
     <select class="field" id="guidedIssue" aria-label="Choose a data issue">
      <option value="trim">Extra spaces</option><option value="markers">NULL / N/A markers</option><option value="duplicates">Exact duplicate rows</option><option value="missing">Blank or missing cells</option><option value="types">Values with different formats</option>
@@ -318,7 +326,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
    <div class="formrow" style="margin-top:10px"><button class="btn primary" id="guidedApplyBtn" disabled>Apply this treatment</button></div>
   </article>
   <article class="panel" id="cleaningDataPreview" style="margin-bottom:14px">
-   <div class="panel-title"><div><h2>Dataset preview</h2><p class="tiny muted">Power Query-style view of the data currently being cleaned. Changes appear here after each applied step.</p></div><span class="pill" id="cleanGridMeta">Waiting for data</span></div>
+   <div class="panel-title"><div><h2>Your cleaned dataset</h2><p class="tiny muted">Review your data here. Updates appear automatically after each cleaning step.</p></div><span class="pill" id="cleanGridMeta">Waiting for data</span></div>
    <div class="formrow" style="margin:10px 0;flex-wrap:wrap"><input id="cleanGridSearch" placeholder="Search all columns…" aria-label="Search cleaning preview" style="max-width:320px"><button class="btn" id="cleanGridReset">Clear search</button><span class="tiny muted" id="cleanGridPageInfo">Upload a dataset to preview rows.</span></div>
    <div class="tablewrap" id="cleanGridTable"><div class="empty">Upload a dataset to see its rows and columns here.</div></div>
    <div class="formrow" style="justify-content:flex-end;margin-top:9px"><button class="btn" id="cleanGridPrev" disabled>← Previous</button><button class="btn" id="cleanGridNext" disabled>Next →</button></div>
