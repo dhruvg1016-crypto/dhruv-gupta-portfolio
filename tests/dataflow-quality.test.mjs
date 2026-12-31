@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../dataflow.html", import.meta.url), "utf8");
+const worker = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const start = html.indexOf("function isMissing");
 const end = html.indexOf("var customRules", start);
 assert.ok(start >= 0 && end > start, "DataFlow quality functions must remain available in dataflow.html");
@@ -1258,4 +1259,35 @@ test("aggregation results can be downloaded as JSON, CSV and Excel", () => {
   assert.ok(html.includes("Download aggregation results (JSON)"));
   assert.ok(html.includes("Download aggregation results (CSV)"));
   assert.ok(html.includes("Download aggregation results (Excel)"));
+});
+
+test("cleaning workspace separates manual controls from AI-assisted automated modes", () => {
+  assert.match(html, /Manual cleaning & transformation/);
+  assert.match(html, /Open Manual Cleaning/);
+  assert.match(html, /Basic automated cleaning/);
+  assert.match(html, /Advanced automated cleaning/);
+  assert.match(html, /id="advancedAiRun"/);
+  assert.match(html, /id="basicAiRun"/);
+  assert.match(html, /async function runAutomatedCleaningAI/);
+  assert.match(html, /Preview changes on my data/);
+  assert.match(html, /column names, inferred types and aggregate quality statistics—not your dataset rows or cell values/);
+});
+test("automated AI cleaning uses profile metadata and retains review-first safeguards", () => {
+  assert.match(html, /assistantQualityProfile\(\)/);
+  assert.match(html, /assistantSchema\(\)/);
+  assert.match(html, /stage:"cleaning"/);
+  assert.match(html, /Do not impute missing values unless the user explicitly asks/);
+  assert.match(worker, /profile completeness, validity, consistency, uniqueness and type consistency/);
+  assert.match(worker, /never impute without explicit user direction/);
+});
+
+test("AI missing-value imputation is opt-in and restricted to safe column types", () => {
+  assert.match(html, /fill_missing_median/);
+  assert.match(html, /fill_missing_mode/);
+  assert.match(html, /Median filling is not suitable for the identifier or non-numeric column/);
+  assert.match(html, /too varied for a safe mode fill/);
+  assert.match(worker, /fill_missing_median/);
+  assert.match(worker, /fill_missing_mode/);
+  assert.match(worker, /Never fill missing values by default/);
+  assert.match(worker, /plan.questions.length && plan.tasks.length/);
 });
