@@ -736,8 +736,10 @@ $("cleaningUploadBtn").addEventListener("click",function(){selectedPrepMode="cle
 $("cleaningAiRun").addEventListener("click",function(){runAutomatedCleaningAI(currentCleaningMode)});
 $("startCleaningFromPreview").addEventListener("click",function(){if(!requireData())return;go("cleaning")});
 function renderCleaningMissingControls(){
- var host=$("cleaningMissingControls");if(!host)return;host.innerHTML="";if(!state.headers.length)return;
+ var host=$("cleaningMissingControls"),panel=$("remainingCleaningQuestions");if(!host||!panel)return;host.innerHTML="";
+ if(!state.headers.length){panel.style.display="none";return;}
  var missingColumns=state.headers.map(function(h){return {name:h,count:state.rows.filter(function(r){return isMissing(r[h])}).length,type:inferProfileType(state.rows.map(function(r){return r[h]}))}}).filter(function(x){return x.count>0});
+ panel.style.display=missingColumns.length?"":"none";
  if(!missingColumns.length)return;
  var title=document.createElement("h3");title.textContent="Your decision: missing and blank values";host.appendChild(title);
  var note=document.createElement("p");note.className="tiny muted";note.textContent="AI found empty values. Choose only how each affected column should be handled. Leave empty is always allowed; statistical fills are offered only when suitable.";host.appendChild(note);
