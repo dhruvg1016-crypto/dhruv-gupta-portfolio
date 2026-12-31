@@ -1207,3 +1207,12 @@ test("Advanced cleaning button applies safe automatic fixes instead of only show
   assert.match(html, /\$\("autoScanBtn"\)\.addEventListener\("click",function\(\)\{if\(!requireData\(\)\)return;applyAutoClean\(\);renderAutoCleanPlan\(\);/);
   assert.match(html, /function applyAutoClean\(\)/);
 });
+
+
+test("Cleaning workspace displays a searchable paginated live dataset grid", () => {
+  assert.ok(html.includes('id="cleaningDataPreview"'));
+  assert.ok(html.includes('id="cleanGridTable"'));
+  assert.match(html, /function renderCleaningGrid\(\)/);
+  assert.match(html, /renderCleaningSummary\(\);renderCleaningGrid\(\);/);
+  assert.match(html, /cleanGridSearch/);
+});
