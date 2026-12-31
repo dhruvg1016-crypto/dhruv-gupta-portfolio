@@ -1089,3 +1089,24 @@ test("relationship detection ignores numeric measures even when their values ove
   const profiles = context.modelSources.map(context.profileMultiSource);
   assert.equal(context.findModelRelationships(profiles).length, 0);
 });
+
+
+test("relationship coverage measures every child key against its unique parent", () => {
+  const modelStart = html.indexOf("function profileMultiSource");
+  const modelEnd = html.indexOf("function analyseMultipleDatasets", modelStart);
+  vm.runInContext(html.slice(modelStart, modelEnd), context);
+  context.modelSources = [
+    { name: "Customers.csv", headers: ["CustomerID", "Name"], rows: [{ CustomerID: 1, Name: "A" }, { CustomerID: 2, Name: "B" }, { CustomerID: 3, Name: "C" }] },
+    { name: "Orders.csv", headers: ["OrderID", "CustomerID"], rows: [{ OrderID: 1, CustomerID: 1 }, { OrderID: 2, CustomerID: 2 }, { OrderID: 3, CustomerID: 3 }, { OrderID: 4, CustomerID: 999 }] }
+  ];
+  context.modelCommonColumns = [];
+  let profiles = context.modelSources.map(context.profileMultiSource);
+  assert.equal(context.findModelRelationships(profiles).length, 0, "25% orphan child keys must block the relationship");
+  context.modelSources[1].rows.pop();
+  context.modelSources[1].rows.push({ OrderID: 4, CustomerID: 1 });
+  profiles = context.modelSources.map(context.profileMultiSource);
+  const links = context.findModelRelationships(profiles);
+  assert.equal(links.length, 1);
+  assert.equal(links[0].coverage, 100);
+  assert.equal(links[0].cardinality, "one-to-many");
+});
