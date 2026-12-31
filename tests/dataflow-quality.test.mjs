@@ -141,7 +141,7 @@ test("row filters are preview-only and provide beginner-friendly conditions", ()
 });
 
 test("quality report can be downloaded directly from the quality page", () => {
-  assert.match(html, /Download quality report/);
+  assert.match(html, /Download TXT report/);
   assert.match(html, /data-export="report"/);
   assert.match(html, /DATAFLOW STUDIO — DATA QUALITY REPORT/);
 });
@@ -609,9 +609,9 @@ test("business knowledge library supports reusable approved field and KPI defini
   assert.match(html, /function biSaveKnowledgeEntry/);
   assert.match(html, /function biImportKnowledge/);
   assert.match(html, /function biExportKnowledge/);
-  assert.match(html, /approvedKpis/);
+  assert.match(html, /window\.dataflowBusinessKnowledge/);\n  assert.match(html, /approved:true/);\n  assert.match(html, /aggregation:aggregation/);
   assert.match(html, /user-approved semantic definition/);
-  assert.match(html, /No dataset rows are stored in this knowledge library/);
+  assert.match(html, /Dataset rows are never stored here/);
 });
 test("semantic knowledge import validates schema and restricts KPI aggregation operations", () => {
   const start = html.indexOf("function biNormKey");
