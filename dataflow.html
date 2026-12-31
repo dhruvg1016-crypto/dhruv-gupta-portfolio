@@ -657,16 +657,25 @@ async function runAutomatedCleaningAI(mode){
  if(!button||!host)return;if(!requireData())return;
  button.disabled=true;button.textContent="AI is analysing…";host.textContent="Profiling the dataset and asking AI for a safe, reviewable plan…";
  try{
-  var base=mode==="basic"
-   ?"Create a BASIC automated data-cleaning plan. Focus only on low-risk, clearly evidenced fixes: trim surrounding whitespace, normalize recognized missing markers, convert clearly numeric non-identifier columns, normalize consistent boolean tokens, and remove fully empty rows. Do not remove duplicates, fill missing values, change dates, change categories or alter outliers. Explain what is safe and what needs a user decision."
-   :"Create an ADVANCED automated data-quality and transformation assessment. Evaluate completeness, validity, consistency, uniqueness, type consistency, category consistency, date-format consistency and possible outliers using only the supplied aggregate profile. Propose supported low-risk cleaning operations only when evidence is strong. Do not impute missing values, remove non-empty rows, delete duplicates, rewrite category labels, standardize ambiguous dates or change outliers automatically. Ask concise questions when business context or a missing-value treatment is needed. Recommend manual transformations when no safe executable operation exists.";
-  var prompt=base+(input.value.trim()?" User's additional instruction: "+input.value.trim():"")+" Dataset contains "+state.rows.length+" rows and "+state.headers.length+" columns. Return beginner-friendly explanations and explain the reason and risk for every recommendation.";
-  var response=await fetch("https://dhruv-gupta-port.1016.workers.dev/api/data-assistant",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,schema:assistantSchema(),rowCount:state.rows.length,stage:"cleaning",profile:assistantQualityProfile(),businessKnowledge:window.dataflowBusinessKnowledge?window.dataflowBusinessKnowledge.forColumns(state.headers):[]})});
-  var payload=await response.json().catch(function(){return {error:"The AI service returned an unreadable response."}});
-  if(!response.ok)throw Error(payload.error||"The AI service is unavailable.");
-  if(!payload.plan||!Array.isArray(payload.plan.changes)||!Array.isArray(payload.plan.questions)||!Array.isArray(payload.plan.guidance))throw Error("AI returned an incomplete cleaning plan. Please try again.");
-  assistantPlan=payload.plan;assistantChangePreview=null;
-  renderAutomatedAIPlan(host,payload.plan,mode);
+  var extra=input.value.trim(),schema=assistantSchema(),profile=assistantQualityProfile(),knowledge=window.dataflowBusinessKnowledge?window.dataflowBusinessKnowledge.forColumns(state.headers):[];
+  async function ask(stage,prompt){
+   var response=await fetch("https://dhruv-gupta-port.1016.workers.dev/api/data-assistant",{method:"POST",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,schema:schema,rowCount:state.rows.length,stage:stage,profile:profile,businessKnowledge:knowledge})});
+   var payload=await response.json().catch(function(){return {error:"The AI service returned an unreadable response."}});
+   if(!response.ok)throw Error(payload.error||"The AI service is unavailable.");
+   if(!payload.plan||!Array.isArray(payload.plan.changes)||!Array.isArray(payload.plan.questions)||!Array.isArray(payload.plan.guidance))throw Error("AI returned an incomplete plan. Please try again.");
+   return payload.plan;
+  }
+  var basicPrompt="Create a BASIC automated data-cleaning plan. Focus only on low-risk, clearly evidenced fixes: trim surrounding whitespace, normalize recognized missing markers, convert clearly numeric non-identifier columns, normalize consistent boolean tokens, and remove fully empty rows. Do not remove duplicates, fill missing values, change dates, change categories or alter outliers. Explain what is safe and what needs a user decision.";
+  var advancedPrompt="Create an ADVANCED automated data-quality assessment. Evaluate completeness, validity, consistency, uniqueness, type consistency, category consistency, date-format consistency and possible outliers using only the supplied aggregate profile. Propose supported low-risk cleaning operations only when evidence is strong. Do not impute missing values, remove non-empty rows, delete duplicates, rewrite category labels, standardize ambiguous dates or change outliers automatically. Ask concise questions when business context or a missing-value treatment is needed.";
+  var cleaningPlan=await ask("cleaning",(mode==="basic"?basicPrompt:advancedPrompt)+(extra?" User's additional instruction: "+extra:"")+" Dataset contains "+state.rows.length+" rows and "+state.headers.length+" columns. Give beginner-friendly explanations and explain the reason and risk for every recommendation.");
+  var combined=cleaningPlan;
+  if(mode==="advanced"){
+   var transformPrompt="Review this dataset for ADVANCED, low-risk transformations that are clearly justified by column names and aggregate profile. You may recommend title_case only for clearly named person or location columns, or numeric rounding only when the user explicitly asks. Never change arbitrary text case, infer business categories, alter identifiers, or standardize ambiguous dates. If there is no safe transformation, return no executable changes and explain what a human should decide."+(extra?" User's additional instruction: "+extra:"");
+   var transformPlan=await ask("transformation",transformPrompt);
+   combined={reply:(cleaningPlan.reply||"AI cleaning assessment completed.")+" "+(transformPlan.reply||"Transformation assessment completed."),summary:[cleaningPlan.summary,transformPlan.summary].filter(Boolean).join(" "),stage:"cleaning",questions:(cleaningPlan.questions||[]).concat(transformPlan.questions||[]).slice(0,3),guidance:(cleaningPlan.guidance||[]).concat(transformPlan.guidance||[]).slice(0,6),changes:(cleaningPlan.changes||[]).concat(transformPlan.changes||[]).slice(0,8),workflowLabel:"cleaning & transformation"};
+  }else combined.workflowLabel="basic cleaning";
+  assistantPlan=combined;assistantChangePreview=null;
+  renderAutomatedAIPlan(host,combined,mode);
  }catch(error){host.textContent=error.message||"AI cleaning assessment failed."}
  finally{button.disabled=false;button.textContent=mode==="basic"?"Scan with AI":"Run AI assessment"}
 }
@@ -1030,7 +1039,7 @@ function renderAssistantChangePreview(){
 function applyAssistantChanges(){
  if(!assistantChangePreview)return;
  if(!confirm("Apply "+assistantChangePreview.total+" reviewed AI-proposed cell/row changes to the working dataset? You can undo this action from History."))return;
- var before=snapshot(),preview=assistantChangePreview;state.rows=preview.rows;state.headers=preview.headers;assistantChangePreview=null;commit("AI-assisted "+(assistantPlan.stage==="cleaning"?"cleaning":"transformation"),preview.details.map(function(x){return x.label+" ("+x.affected+")"}).join("; "),before);
+ var before=snapshot(),preview=assistantChangePreview;state.rows=preview.rows;state.headers=preview.headers;assistantChangePreview=null;commit("AI-assisted "+(assistantPlan.workflowLabel|| (assistantPlan.stage==="cleaning"?"cleaning":"transformation")),preview.details.map(function(x){return x.label+" ("+x.affected+")"}).join("; "),before);
  assistantPlan.changes=[];assistantPlanText(assistantPlan);$("assistantStatus").textContent="Approved changes applied";toast("Approved AI changes applied locally. You can undo them.");
 }
 function assistantPlanText(plan){
