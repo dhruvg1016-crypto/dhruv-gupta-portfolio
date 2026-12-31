@@ -511,7 +511,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var state={rows:[],headers:[],original:[],originalHeaders:[],fileName:"",fileSize:0,history:[],future:[],actions:[],page:0,tab:"preview",search:"",filter:null,lastExport:""};
-var PAGE_SIZE=100;var assistantMessages=[];var assistantPlan=null;var assistantResults=[];var assistantChangePreview=null;
+var PAGE_SIZE=100;var modelRoles={};var assistantMessages=[];var assistantPlan=null;var assistantResults=[];var assistantChangePreview=null;
 var labels={overview:"Overview",data:"Import & preview",assistant:"Goal assistant",aggregation:"Data aggregation",model:"Data modelling",cleaning:"Cleaning & Transformation",basic:"Basic cleaning",clean:"Advanced cleaning",transform:"Advanced transformation",quality:"Quality check",data:"Data import & SQL"};var selectedPrepMode="";
 function clone(v){return JSON.parse(JSON.stringify(v))}
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(function(){t.classList.remove("show")},3600)}
