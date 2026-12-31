@@ -54,7 +54,7 @@ async function run(){
   check("Data quality score & metrics",qualityOk,"Expected score 99/100, 1 missing cell retained (not guessed), 0 duplicate rows after cleaning. Actual: score "+qScore+", missing "+qMissing+", duplicates "+qDup+".");
   app.getElementById("addCurrentModelData").click();
   setFile("modelFiles","e2e-customers.csv",customersCsv);
-  await until(function(){return frame.contentWindow.dataflowModelWorkspace.getSources().length===2},"two model sources");
+  await until(function(){return frame.contentWindow.dataflowModelWorkspace&&frame.contentWindow.dataflowModelWorkspace.getSources().length===2},"two model workspace sources");
   var sources=frame.contentWindow.dataflowModelWorkspace.getSources();
   check("No-download stage handoff",sources.length===2&&sources[0].rows.length===5&&sources[1].rows.length===4,"Prepared sales and customer tables were passed directly into the modelling workspace in memory. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
   app.getElementById("autoModelBtn").click();await wait(300);
