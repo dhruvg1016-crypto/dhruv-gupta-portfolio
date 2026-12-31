@@ -1158,5 +1158,9 @@ test("BI platform exports provide a Tableau packaged workbook and clearly label 
   assert.match(html, /This ZIP is not a native \.pbix file/);
   assert.ok(html.includes("Export Tableau workbook (.twbx)"));
   assert.match(html, /Export Power BI Desktop handoff/);
+  assert.ok(html.includes("How to use this model in Power BI, Tableau or a database"));
+  assert.ok(html.includes("relationships.csv"));
+  assert.ok(html.includes("save as a native .pbix"));
+  assert.ok(html.includes("DataFlow-Tableau-model.json"));
   assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
 });
