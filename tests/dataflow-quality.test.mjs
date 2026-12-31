@@ -1192,13 +1192,14 @@ test("Direct aggregation import restores the active Data Import state when leavi
 });
 
 
+
 test("DataFlow main importer accepts ZIP archives and exposes the ZIP option", () => {
-  assert.match(html, /accept="[^"]*\\.zip/);
-  assert.match(html, /application\\/zip/);
-  assert.match(html, /function readZipEntries\\(file\\)/);
-  assert.match(html, /function parseArchiveFile\\(file\\)/);
-  assert.match(html, /function loadZipFile\\(file\\)/);
-  assert.match(html, /if\\(ext==="zip"\\)\\{loadZipFile\\(file\\);return\\}/);
+  assert.ok(html.includes('accept=".csv,.xlsx,.xls,.json,.zip'));
+  assert.ok(html.includes("application/zip"));
+  assert.ok(html.includes("function readZipEntries(file)"));
+  assert.ok(html.includes("function parseArchiveFile(file)"));
+  assert.ok(html.includes("function loadZipFile(file)"));
+  assert.ok(html.includes('if(ext==="zip"){loadZipFile(file);return}'));
 });
 
 test("ZIP importer enforces archive safety limits and skips unsafe paths", () => {
@@ -1211,8 +1212,8 @@ test("ZIP importer enforces archive safety limits and skips unsafe paths", () =>
     "25*1024*1024",
     "100*1024*1024",
     "uncompressed/compressed>200",
-    'flags&1',
-    'method!==0&&method!==8',
+    "flags&1",
+    "method!==0&&method!==8",
     'part===".."',
     'name.startsWith("__MACOSX/")'
   ]) assert.ok(zipReader.includes(guard), `ZIP safety guard missing: ${guard}`);
