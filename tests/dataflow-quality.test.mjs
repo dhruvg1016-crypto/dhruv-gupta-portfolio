@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../dataflow.html", import.meta.url), "utf8");
+const worker = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const start = html.indexOf("function isMissing");
 const end = html.indexOf("var customRules", start);
 assert.ok(start >= 0 && end > start, "DataFlow quality functions must remain available in dataflow.html");
