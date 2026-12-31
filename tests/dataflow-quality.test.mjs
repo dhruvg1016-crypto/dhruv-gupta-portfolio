@@ -852,6 +852,9 @@ test("DataFlow end-to-end test lab is linked, uses a messy fixture, checks expec
   assert.match(lab, /e2e-customers\.csv/);
   assert.match(lab, /Expected North 320\.50, South 80\.00, West 50\.00/);
   assert.match(lab, /dataflowSqlBridge\.getSources\(\)/);
+  assert.match(lab, /after \"\+Math\.round\(\(Date\.now\(\)-start\)\/1000\)\+\"s/);
+  assert.match(lab, /DataFlow app\",45000\)/);
+  assert.match(lab, /bridge=\+\+!!frame\.contentWindow\.dataflowSqlBridge/);
   assert.match(lab, /autoModelBtn/);
   const openTag = "<script>";
   const closeTag = "</script>";
