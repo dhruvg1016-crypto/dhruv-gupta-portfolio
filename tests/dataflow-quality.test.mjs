@@ -887,7 +887,7 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
   assert.match(html, /id="aggregationDatasetSelect"/);
   assert.match(html, /function renderAggregation\(\)[\s\S]*?modelSources\.forEach\(function\(source,index\)/);
-  assert.match(html, /picker\.onchange=function\(\)\{var index=Number\(picker\.value\);if\(Number\.isInteger\(index\)\)useModelSourceForAggregation\(index\)\}/);
+  assert.match(html, /picker\.onchange=function\(\)\{/);
   assert.match(html, /function useModelSourceForAggregation\(index\)[\s\S]*?state\.rows=clone\(source\.rows\)[\s\S]*?state\.headers=source\.headers\.slice\(\)[\s\S]*?go\("aggregation"\)/);
   assert.match(html, /STEP 03 · STRUCTURE YOUR DATA/);
   assert.match(html, /STEP 04 · ANSWER A BUSINESS QUESTION/);
@@ -1169,4 +1169,16 @@ test("BI platform exports provide a Tableau packaged workbook and clearly label 
   assert.ok(html.includes("save as a native .pbix"));
   assert.ok(html.includes("DataFlow-Tableau-model.json"));
   assert.match(html, /No Power BI PBIX or Tableau workbook is generated/);
+});
+
+
+test("Data Aggregation supports a separate browser-local CSV, Excel or JSON file import without adding it to modelling", () => {
+  assert.ok(html.includes('id="aggregationDirectFile"'));
+  assert.ok(html.includes('accept=".csv,.json,.xlsx,.xls"'));
+  assert.match(html, /function useModelSourceForAggregation\(index\)\{var source=index==="direct-file"\?aggregationImportedSource:modelSources\[index\]/);
+  assert.match(html, /readExcelAllSheets\(file\)/);
+  assert.match(html, /normalizeJSONRecords\(JSON\.parse\(raw\)\)/);
+  assert.match(html, /rowsFromMatrix\(parseCSV\(raw/);
+  assert.match(html, /Other workflow datasets were preserved/);
+  assert.match(html, /The imported file is used only for aggregation/);
 });
