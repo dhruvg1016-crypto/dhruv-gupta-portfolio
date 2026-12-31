@@ -912,3 +912,14 @@ test("DataFlow end-to-end test lab is linked, uses a messy fixture, checks expec
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
   assert.doesNotThrow(() => new Function(lab.slice(scriptStart + openTag.length, scriptEnd)));
 });
+
+
+test("modelling import expands every populated Excel worksheet into its own dataset", () => {
+  assert.match(html, /function readExcelAllSheets\(file\)/);
+  assert.match(html, /wb\.SheetNames\.forEach\(function\(sheetName\)/);
+  assert.match(html, /parsed\.headers\.length&&parsed\.rows\.length/);
+  assert.match(html, /readExcelAllSheets\(file\)\.then\(resolve\)/);
+  assert.match(html, /parsedSheets\.map\(function\(parsed\)/);
+  assert.match(html, /file\.name\+" · "\+parsed\.sheetName/);
+  assert.match(html, /Added "\+added\+" prepared table\(s\) from "\+list\.length\+" file\(s\)/);
+});
