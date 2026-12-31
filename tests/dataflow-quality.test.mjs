@@ -1182,3 +1182,11 @@ test("Data Aggregation supports a separate browser-local CSV, Excel or JSON file
   assert.match(html, /Other workflow datasets were preserved/);
   assert.match(html, /The imported file is used only for aggregation/);
 });
+
+
+test("Direct aggregation import restores the active Data Import state when leaving aggregation", () => {
+  assert.match(html, /var aggregationImportedSource=null,aggregationReturnState=null/);
+  assert.match(html, /if\(index==="direct-file"&&!aggregationReturnState\)aggregationReturnState=clone\(state\)/);
+  assert.match(html, /if\(id!=="aggregation"&&aggregationReturnState\)\{Object\.keys\(state\)\.forEach/);
+  assert.match(html, /aggregationReturnState=null;updateAll\(\)/);
+});
