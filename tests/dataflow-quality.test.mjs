@@ -1235,15 +1235,23 @@ test("default upload preserves the original values until a cleaning mode is chos
   assert.ok(html.includes("function applyAutoClean()"));
 });
 
-test("upload automatically builds local EDA with a row preview and download or workflow actions", () => {
+test("upload preview runs local EDA only on request and offers a single cleaning handoff", () => {
   assert.ok(html.includes('id="uploadEDA"'));
   assert.match(html, /function renderUploadEDA\(\)/);
   assert.ok(html.includes('id="edaColumns"'));
   assert.ok(html.includes('id="edaPreview"'));
-  assert.ok(html.includes('id="edaBasicBtn"'));
-  assert.ok(html.includes('id="edaAdvancedBtn"'));
+  assert.ok(html.includes('id="scanDataBtn"'));
+  assert.ok(html.includes('id="scanDataStatus"'));
+  assert.ok(html.includes('id="edaContinueBtn"'));
+  assert.ok(!html.includes('id="edaBasicBtn"'));
+  assert.ok(!html.includes('id="edaAdvancedBtn"'));
   assert.ok(!html.includes('id="edaManualBtn"'));
   assert.ok(html.includes('id="edaModelBtn"'));
+  assert.match(html, /if\(!state\.headers\.length\|\|!dataScanRequested\)\{panel\.style\.display="none";return\}/);
+  assert.match(html, /dataScanRequested=true;renderUploadEDA\(\)/);
+  assert.ok(html.indexOf('id="uploadPanel"') < html.indexOf('id="sqlWorkspacePanel"'));
+  assert.ok(html.indexOf('id="sqlWorkspacePanel"') < html.indexOf('id="tableArea"'));
+  assert.ok(html.indexOf('id="tableArea"') < html.indexOf('id="uploadEDA"'));
   assert.match(html, /updateAll\(\);renderUploadEDA\(\)/);
 });
 
