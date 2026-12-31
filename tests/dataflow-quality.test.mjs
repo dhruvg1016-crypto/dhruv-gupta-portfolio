@@ -931,3 +931,24 @@ test("intelligent model keys and one-side cardinality require exact uniqueness",
   assert.match(html, /kb\.valid>0&&kb\.uniqueness===1/);
   assert.match(html, /card=ua&&ub\?"one-to-one":ua\?"one-to-many":ub\?"many-to-one":"many-to-many"/);
 });
+
+
+test("model relationship suggestions require exact non-missing key uniqueness", () => {
+  assert.match(html, /validA=rowsA\.filter\(function\(r\)\{return !isMissing\(r\[colA\]\)\}\)\.length,validB=rowsB\.filter\(function\(r\)\{return !isMissing\(r\[colB\]\)\}\)\.length,uniqueA=validA>0&&valsA\.size===validA,uniqueB=validB>0&&valsB\.size===validB/);
+  assert.doesNotMatch(html, /valsA\.size\/Math\.max\(1,rowsA\.length\)>=\.98/);
+  assert.doesNotMatch(html, /valsB\.size\/Math\.max\(1,rowsB\.length\)>=\.98/);
+});
+
+test("BI model package contains explicit PostgreSQL and MySQL SQL scripts", () => {
+  assert.match(html, /dataflow-bi-model-postgresql\.sql/);
+  assert.match(html, /dataflow-bi-model-mysql\.sql/);
+  assert.match(html, /postgresSql\.replace\(\/"\(\[A-Za-z0-9_\]\+\)"\/g,"`\$1`"\)/);
+  assert.match(html, /For PostgreSQL, run dataflow-bi-model-postgresql\.sql; for MySQL, run dataflow-bi-model-mysql\.sql/);
+});
+
+test("aggregation implementation supports independently reconcilable grouped and total calculations", () => {
+  assert.match(html, /if\(op==="total_sum"\)[\s\S]*?var total=state\.rows\.reduce/);
+  assert.match(html, /if\(\["group_sum","group_average","group_count","top_n"\]\.includes\(op\)\)[\s\S]*?groups\.forEach/);
+  assert.match(html, /if\(\["total_count","total_average","total_min","total_max","total_distinct_count"\]\.includes\(op\)\)/);
+  assert.match(html, /numericValue\(r\[metric\]\)/);
+});
