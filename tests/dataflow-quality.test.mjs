@@ -1277,18 +1277,16 @@ test("aggregation results can be downloaded as JSON, CSV and Excel", () => {
   assert.ok(html.includes("Download aggregation results (Excel)"));
 });
 
-test("cleaning workspace is one AI-assisted basic/advanced cleaning and transformation flow", () => {
-  const workspace = html.slice(html.indexOf('<section class="view" id="cleaning">'), html.indexOf('<section class="view" id="basic">'));
-  assert.match(workspace, /id="cleanModeBasic"/);
-  assert.match(workspace, /id="cleanModeAdvanced"/);
-  assert.match(workspace, /id="cleaningUploadBtn"/);
-  assert.match(workspace, /id="unifiedCleaningGrid"/);
-  assert.match(workspace, /id="cleaningAiRun"/);
-  assert.match(workspace, /id="cleaningMissingControls"/);
-  assert.match(workspace, /data-export="csv"/);
-  assert.match(workspace, /data-export="xlsx"/);
-  assert.match(workspace, /data-export="json"/);
-  assert.doesNotMatch(workspace, /Manual cleaning & transformation|Open Manual Cleaning|Manual Transformations/);
+test("cleaning and transformation opens three focused method workspaces", () => {
+  const workspace = html.slice(html.indexOf('<section class="view" id="cleaning">'), html.indexOf('<section class="view" id="manualChooser">'));
+  assert.match(workspace, /data-goto="basic"/);
+  assert.match(workspace, /data-goto="advanced"/);
+  assert.match(workspace, /data-goto="manualChooser"/);
+  const manual = html.slice(html.indexOf('<section class="view" id="manualChooser">'), html.indexOf('<section class="view" id="basic">'));
+  assert.match(manual, /data-goto="clean"/);
+  assert.match(manual, /data-goto="transform"/);
+  assert.match(html, /view\.workspace-modal/);
+  assert.match(html, /function go\(id\).*workspaceIds/);
   assert.match(html, /async function runAutomatedCleaningAI/);
   assert.match(html, /AI receives column names, inferred types and aggregate quality statistics—not your dataset rows or cell values/);
 });
