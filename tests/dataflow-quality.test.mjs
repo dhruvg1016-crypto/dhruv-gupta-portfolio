@@ -788,8 +788,8 @@ test("AI endpoint rate limiter blocks requests after its configured rolling wind
 });
 test("DataFlow mode choices preserve existing safe defaults and manual review controls", () => {
   assert.match(html, /data-view="cleaning"/);
-  assert.match(html, /data-goto="basic"/);
-  assert.match(html, /data-goto="clean"/);
+  assert.match(html, /id="cleanModeBasic"/);
+  assert.match(html, /id="cleanModeAdvanced"/);
   assert.match(html, /Apply recommended changes/);
   assert.match(html, /Preview changes and undo applied actions/);
   assert.match(html, /Relationships — select those to include/);
@@ -893,7 +893,7 @@ test("DataFlow connects import, preparation, modelling and aggregation in sequen
   const modelStep = html.indexOf('data-view="model"><span class="ico">◇</span>03 · Data Modelling');
   const aggregateStep = html.indexOf('data-view="aggregation"><span class="ico">▤</span>04 · Data Aggregation');
   assert.ok(importStep >= 0 && importStep < cleanStep && cleanStep < modelStep && modelStep < aggregateStep);
-  assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"cleaning":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.match(html, /function addCurrentDatasetToModel\(\)[\s\S]*?addModelSource\(/);
   assert.match(html, /Review your prepared dataset in Data Modelling, then continue to aggregation/);
   assert.match(html, /id="aggregationDatasetSelect"/);
@@ -1227,7 +1227,7 @@ test("advanced automatic cleaning applies safe fixes without an unnecessary conf
 });
 
 test("default upload preserves the original values until a cleaning mode is chosen", () => {
-  assert.match(html, /var auto=selectedPrepMode\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
+  assert.match(html, /var launchCleaning=selectedPrepMode==="cleaning";var auto=\(selectedPrepMode==="basic"\|\|selectedPrepMode==="advanced"\)\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
   assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.ok(html.includes("function runBasicPreparationNow()"));
   assert.ok(html.includes("function runDefaultAutoPreparation()"));
@@ -1241,7 +1241,7 @@ test("upload automatically builds local EDA with a row preview and download or w
   assert.ok(html.includes('id="edaPreview"'));
   assert.ok(html.includes('id="edaBasicBtn"'));
   assert.ok(html.includes('id="edaAdvancedBtn"'));
-  assert.ok(html.includes('id="edaManualBtn"'));
+  assert.ok(!html.includes('id="edaManualBtn"'));
   assert.ok(html.includes('id="edaModelBtn"'));
   assert.match(html, /updateAll\(\);renderUploadEDA\(\)/);
 });
