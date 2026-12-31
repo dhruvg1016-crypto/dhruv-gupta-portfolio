@@ -1228,7 +1228,7 @@ test("advanced automatic cleaning applies safe fixes without an unnecessary conf
 
 test("default upload preserves the original values until a cleaning mode is chosen", () => {
   assert.match(html, /var launchCleaning=selectedPrepMode==="cleaning";var auto=\(selectedPrepMode==="basic"\|\|selectedPrepMode==="advanced"\)\?runDefaultAutoPreparation\(\):\{trimmed:0,markers:0,numericColumns:0,booleanColumns:0,emptyRows:0,duplicates:0\}/);
-  assert.match(html, /go\(selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
+  assert.match(html, /go\(launchCleaning\?"cleaning":selectedPrepMode==="basic"\?"basic":selectedPrepMode==="advanced"\?"clean":"data"\)/);
   assert.ok(html.includes("function runBasicPreparationNow()"));
   assert.ok(html.includes("function runDefaultAutoPreparation()"));
   assert.ok(html.includes("function applyAutoClean()"));
