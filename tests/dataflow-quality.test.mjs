@@ -1013,3 +1013,12 @@ test("grouped and total aggregation independently reconcile missing-safe sales a
   assert.equal(total.rows[0].Value, 450.5);
   assert.equal(Object.values(totals).reduce((sum, value) => sum + value, 0), total.rows[0].Value);
 });
+
+
+test("main ETL Excel import keeps the first worksheet active and stages remaining sheets for modelling", () => {
+  assert.match(html, /Reading every populated worksheet/);
+  assert.match(html, /readExcelAllSheets\(file\)\.then\(function\(sheets\)/);
+  assert.match(html, /var primary=sheets\.shift\(\)/);
+  assert.match(html, /acceptData\(primary,\{name:file\.name\+" · "\+primary\.sheetName,size:file\.size\}\)/);
+  assert.match(html, /sheets\.forEach\(function\(sheet\)\{if\(addModelSource\(\{name:file\.name\+" · "\+sheet\.sheetName,rows:sheet\.rows,headers:sheet\.headers\}\)\)added\+\+\}\)/);
+});
