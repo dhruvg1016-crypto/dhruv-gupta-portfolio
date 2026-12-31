@@ -1280,3 +1280,14 @@ test("automated AI cleaning uses profile metadata and retains review-first safeg
   assert.match(worker, /profile completeness, validity, consistency, uniqueness and type consistency/);
   assert.match(worker, /never impute without explicit user direction/);
 });
+
+test("AI missing-value imputation is opt-in and restricted to safe column types", () => {
+  assert.match(html, /fill_missing_median/);
+  assert.match(html, /fill_missing_mode/);
+  assert.match(html, /Median filling is not suitable for the identifier or non-numeric column/);
+  assert.match(html, /too varied for a safe mode fill/);
+  assert.match(worker, /fill_missing_median/);
+  assert.match(worker, /fill_missing_mode/);
+  assert.match(worker, /Never fill missing values by default/);
+  assert.match(worker, /plan.questions.length && plan.tasks.length/);
+});
