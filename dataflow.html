@@ -1062,7 +1062,7 @@ function imProfile(source){
   return {name:name,type:type,role:type==="Numeric"?"measure":type==="Date"?"date":"dimension",uniqueRatio:present.length?distinct.size/present.length:0,distinct:distinct.size,nonBlank:present.length};
  });
  var measures=columns.filter(function(c){return c.role==="measure"}),keys=[];
- columns.forEach(function(c){var p=imKeyProfile(source,[c.name]);if(p.uniqueness>=.98&&p.coverage>=.8)keys.push(p)});
+ columns.forEach(function(c){var p=imKeyProfile(source,[c.name]);if(p.uniqueness===1&&p.coverage>=.8)keys.push(p)});
  for(var a=0;a<columns.length;a++)for(var b=a+1;b<columns.length;b++){
   var names=[columns[a].name,columns[b].name],p=imKeyProfile(source,names);
   if(p.uniqueness>=.98&&p.coverage>=.8)keys.push(p);
@@ -1096,7 +1096,7 @@ function imRelationship(a,b){
   for(var j=0;j<Math.min(rb.length,100000);j++){var v2=imTuple(rb[j],g.b);if(v2!=="[]"&&!g.b.some(function(c){return !imValue(rb[j][c])}))sb.add(v2)}
   var smaller=sa.size<=sb.size?sa:sb,larger=sa.size<=sb.size?sb:sa,overlap=0;smaller.forEach(function(v){if(larger.has(v))overlap++});
   var coverage=smaller.size?overlap/smaller.size:0;if(coverage<.8)return;
-  var ua=ka.uniqueness>=.98,ub=kb.uniqueness>=.98,card=ua&&ub?"one-to-one":ua?"one-to-many":ub?"many-to-one":"many-to-many";
+  var ua=ka.valid>0&&ka.uniqueness===1,ub=kb.valid>0&&kb.uniqueness===1,card=ua&&ub?"one-to-one":ua?"one-to-many":ub?"many-to-one":"many-to-many";
   var signature=g.a.join("|")+"::"+g.b.join("|");
   if(found.some(function(x){return x.signature===signature}))return;
   found.push({leftSource:a.name,leftColumns:g.a,rightSource:b.name,rightColumns:g.b,cardinality:card,coverage:Math.round(coverage*100),uniqueLeft:ua,uniqueRight:ub,accepted:false,composite:g.a.length>1,signature:signature});
