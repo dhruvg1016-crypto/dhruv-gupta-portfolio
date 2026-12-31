@@ -1216,3 +1216,17 @@ test("Cleaning workspace displays a searchable paginated live dataset grid", () 
   assert.match(html, /renderCleaningSummary\(\);renderCleaningGrid\(\);/);
   assert.match(html, /cleanGridSearch/);
 });
+
+
+test("advanced automatic cleaning applies safe fixes without an unnecessary confirmation dialog", () => {
+  assert.match(html, /function applyAutoClean\\(\\)[\\s\\S]*?state\\.rows=rows;commit\\("Advanced automatic cleaning & transformation"/);
+  assert.doesNotMatch(html, /confirm\\("Apply this advanced cleaning and transformation plan/);
+  assert.match(html, /review missing values, duplicate choices, outliers and ambiguous dates for custom treatment/);
+});
+
+test("basic and advanced import preparation both run the shared safe preparation pipeline", () => {
+  assert.match(html, /var auto=runDefaultAutoPreparation\\(\\);updateAll\\(\\)/);
+  assert.match(html, /function runDefaultAutoPreparation\\(\\)/);
+  assert.match(html, /selectedPrepMode==="basic"/);
+  assert.match(html, /function applyAutoClean\\(\\)/);
+});
