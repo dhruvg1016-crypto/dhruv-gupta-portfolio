@@ -685,6 +685,41 @@ test("AI connection check and Worker status endpoint expose configuration withou
   const denied = await worker.default.fetch(blocked, {});
   assert.equal(denied.status, 403);
 });
+test("intelligent modelling detects relationships across three datasets, not just two", () => {
+  const start = html.indexOf("function imNorm");
+  const end = html.indexOf("function imRender", start);
+  assert.ok(start >= 0 && end > start, "intelligent relationship engine must be present");
+  const ctx = {
+    modelSources: [
+      { name: "sales.csv", headers: ["CustomerID", "Region"], rows: [
+        { CustomerID: "C001", Region: "North" }, { CustomerID: "C002", Region: "South" },
+        { CustomerID: "C001", Region: "North" }, { CustomerID: "C003", Region: "West" },
+        { CustomerID: "C004", Region: "South" }
+      ] },
+      { name: "customers.csv", headers: ["CustomerID", "CustomerName"], rows: [
+        { CustomerID: "C001", CustomerName: "Ada" }, { CustomerID: "C002", CustomerName: "Ben" },
+        { CustomerID: "C003", CustomerName: "Cora" }, { CustomerID: "C004", CustomerName: "Dev" }
+      ] },
+      { name: "regions.csv", headers: ["Region", "RegionName"], rows: [
+        { Region: "North", RegionName: "North Region" }, { Region: "South", RegionName: "South Region" },
+        { Region: "West", RegionName: "West Region" }
+      ] }
+    ],
+    modelCommonColumns: []
+  };
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end), ctx);
+  const profiles = ctx.modelSources.map(source => ({ name: source.name, columns: source.headers.map(name => ({ name })) }));
+  const relationships = [];
+  for (let i = 0; i < profiles.length; i++) for (let j = i + 1; j < profiles.length; j++) {
+    relationships.push(...ctx.imRelationship(profiles[i], profiles[j]));
+  }
+  assert.equal(relationships.length, 2);
+  assert.ok(relationships.some(r => r.leftColumns.includes("CustomerID") || r.rightColumns.includes("CustomerID")));
+  assert.ok(relationships.some(r => r.leftColumns.includes("Region") || r.rightColumns.includes("Region")));
+  assert.ok(relationships.every(r => r.cardinality === "many-to-one" && r.coverage === 100));
+});
+
 test("intelligent modelling uses the real modelling workspace and requires explicit relationship selection", () => {
   assert.match(html, /window\.dataflowModelWorkspace=\{getSources:function\(\)\{return modelSources\}/);
   assert.match(html, /modelSources=modelWorkspace\.getSources\(\)/);
