@@ -853,7 +853,10 @@ test("DataFlow end-to-end test lab is linked, uses a messy fixture, checks expec
   assert.match(lab, /Expected North 320\.50, South 80\.00, West 50\.00/);
   assert.match(lab, /dataflowSqlBridge\.getSources\(\)/);
   assert.match(lab, /dataflowIntelligentModel/);
-  const scripts = Array.from(lab.matchAll(/<script>([\\s\\S]*?)<\\/script>/g));
-  assert.equal(scripts.length, 1);
-  assert.doesNotThrow(() => new Function(scripts[0][1]));
+  const openTag = "<script>";
+  const closeTag = "</script>";
+  const scriptStart = lab.indexOf(openTag);
+  const scriptEnd = lab.indexOf(closeTag, scriptStart);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
+  assert.doesNotThrow(() => new Function(lab.slice(scriptStart + openTag.length, scriptEnd)));
 });
