@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>DataFlow End-to-End Test Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#162238;--line:#ffffff18;--text:#f4f7ff;--muted:#9aa8c1;--cyan:#5de4dc;--green:#77dfad;--amber:#f2c879;--red:#ff858d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#5e56b333,transparent 42%),var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,sans-serif}.wrap{max-width:1040px;margin:auto;padding:24px 16px 60px}a{color:var(--cyan)}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.13em}.hero{padding:24px 0 16px}.hero h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:9px 0}.muted,small{color:var(--muted)}.panel{background:linear-gradient(145deg,#15213a,#10182a);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{border:1px solid #ffffff22;background:#1b2942;color:var(--text);padding:10px 15px;border-radius:10px;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.btn.primary{background:linear-gradient(110deg,#5de4dc,#a895ff);color:#081323;border:0}.btn:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{background:#0b1425;border:1px solid var(--line);padding:13px;border-radius:12px}.metric b{display:block;font-size:24px}.status{display:inline-block;border-radius:30px;padding:4px 9px;font-size:11px;font-weight:800;background:#ffffff12}.pass{color:var(--green)}.fail{color:var(--red)}.warn{color:var(--amber)}.test{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.test:last-child{border:0}.dot{font-size:18px;line-height:1.2}.test b{display:block}.test small{display:block;margin-top:3px}.results{margin-top:12px}.bar{height:8px;background:#ffffff12;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .3s}.code{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;background:#081120;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-wrap:anywhere}.note{border-left:3px solid var(--cyan);padding:10px 12px;background:#5de4dc0d;color:var(--muted);border-radius:0 9px 9px 0}#appFrame{position:fixed;left:-12000px;top:0;width:1400px;height:1000px;border:0;opacity:0;pointer-events:none}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:18px 12px 44px}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <div class="hero"><div class="eyebrow">DATAFLOW STUDIO · VALIDATION WORKSPACE</div><h1>End-to-end Test Lab</h1><p class="muted">A repeatable test using messy sample sales data. The test drives the actual DataFlow app, keeps data in browser memory and checks each stage against expected results.</p><div class="toolbar"><a class="btn" href="dataflow.html">← Back to DataFlow</a><button class="btn primary" id="runTests">Run full workflow test</button><button class="btn" id="checkAI">Check AI connection</button></div></div>
+ <section class="panel"><div class="toolbar" style="justify-content:space-between"><div><b>Workflow test progress</b><div class="muted" id="progressText">Ready to run · 0 of 8 checks</div></div><span class="status" id="overall">NOT RUN</span></div><div class="bar" style="margin-top:12px"><span id="progressBar"></span></div><div class="grid" style="margin-top:14px"><div class="metric"><small>Passed</small><b class="pass" id="passed">0</b></div><div class="metric"><small>Failed</small><b class="fail" id="failed">0</b></div></div></section>
+ <section class="panel"><b>Validation checklist</b><div id="testList" class="results"><div class="muted">Run the test to populate the report.</div></div></section>
+ <section class="panel"><b>Actual versus expected results</b><p class="muted">The reference answers are calculated independently from the sample fixture. A mismatch is reported as a failure, not silently accepted.</p><div id="details" class="code">No test has been run yet.</div></section>
+ <section class="panel"><b>AI service connection</b><p class="muted">This checks whether the Cloudflare Worker can be reached and whether its OpenAI key is configured. It does not send a prompt or consume an AI response.</p><div id="aiStatus" class="status">NOT CHECKED</div><p id="aiDetail" class="muted">Run the connection check to verify live AI configuration.</p></section>
+ <p class="note">This lab validates a representative sample workflow, not every possible dataset or business rule. It does not modify your actual files, connect to an external SQL database, or make changes to Cloudflare configuration.</p>
+</main>
+<iframe id="appFrame" title="DataFlow test instance" src="dataflow.html"></iframe>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)},frame=$("appFrame"),app=null,passed=0,failed=0,results=[];
+var salesCsv='OrderID,CustomerID,OrderDate,Region,Amount,Status\n1001,C001,2026-01-05,"North ","120.50"," Completed "\n1002,C002,2026-01-07,South,80,completed\n1003,C001,2026-01-10,North,200,Returned\n1004,C003,2026-02-02,West,50," Completed "\n1004,C003,2026-02-02,West,50," Completed "\n1005,C004,2026-02-10,South,N/A,Pending\n , , , , , ';
+var customersCsv='CustomerID,CustomerName,Segment\nC001,Ada,Retail\nC002,Ben,SMB\nC003,Cora,Retail\nC004,Dev,Enterprise';
+function wait(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})}
+async function until(fn,label,timeout){var start=Date.now();while(Date.now()-start<(timeout||12000)){try{var v=fn();if(v)return v}catch(e){}await wait(100)}throw Error("Timed out waiting for "+label)}
+function record(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail||""});if(ok)passed++;else failed++;render()}
+function render(){ $("passed").textContent=passed;$("failed").textContent=failed;$("progressText").textContent="Completed "+results.length+" of 8 checks";$("progressBar").style.width=(results.length/8*100)+"%";$("overall").textContent=failed?"CHECKS FAILED":results.length===8?"ALL CHECKS PASSED":"RUNNING";$("overall").className="status "+(failed?"fail":results.length===8?"pass":"warn");$("testList").innerHTML=results.map(function(r){return '<div class="test"><span class="dot '+(r.ok?'pass':'fail')+'">'+(r.ok?'✓':'✕')+'</span><div><b>'+escapeHtml(r.name)+'</b><small>'+escapeHtml(r.detail)+'</small></div></div>'}).join("");}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function setFile(inputId,name,content){var w=frame.contentWindow,input=app.getElementById(inputId),transfer=new w.DataTransfer();transfer.items.add(new w.File([content],name,{type:"text/csv"}));input.files=transfer.files;input.dispatchEvent(new w.Event("change",{bubbles:true}))}
+function check(name,condition,detail){record(name,condition,detail)}
+function parseNum(v){return Number(String(v).replace(/,/g,""))}
+async function run(){
+ $("runTests").disabled=true;passed=0;failed=0;results=[];render();$("details").textContent="Starting real-app browser test…";
+ try{
+  await until(function(){return frame.contentWindow&&frame.contentWindow.dataflowSqlBridge&&frame.contentWindow.document.readyState==="complete"},"DataFlow app");
+  app=frame.contentWindow.document;
+  var clear=app.getElementById("clearModelSources");if(clear)clear.click();
+  setFile("fileInput","e2e-sales.csv",salesCsv);
+  await until(function(){var a=frame.contentWindow.dataflowSqlBridge.getSources();return a.length&&a[0].name==="e2e-sales.csv"&&a[0].rows.length===5},"sales cleaning");
+  var source=frame.contentWindow.dataflowSqlBridge.getSources()[0],rows=source.rows,headers=source.headers;
+  var noDuplicates=new Set(rows.map(function(r){return JSON.stringify(headers.map(function(h){return r[h]}))})).size===rows.length;
+  var amounts=rows.filter(function(r){return r.Amount!==""&&r.Amount!==null&&r.Amount!==undefined});
+  var cleanOk=rows.length===5&&noDuplicates&&amounts.every(function(r){return typeof r.Amount==="number"})&&rows.some(function(r){return r.Amount===""||r.Amount===null})&&rows.every(function(r){return String(r.Status)===String(r.Status).trim()});
+  check("Cleaning & transformation",cleanOk,"Expected 5 retained rows, 1 duplicate removed, 1 blank row removed, trimmed text, normalized N/A and numeric Amount values. Actual rows: "+rows.length+"; duplicate-free: "+noDuplicates+"; numeric amounts: "+amounts.length+"/4.");
+  app.querySelector('[data-view="quality"]').click();await wait(150);
+  var qScore=parseInt(app.getElementById("qScore").textContent,10),qMissing=parseInt(app.getElementById("qMissing").textContent,10),qDup=parseInt(app.getElementById("qDuplicates").textContent,10);
+  var qualityOk=qScore===99&&qMissing===1&&qDup===0;
+  check("Data quality score & metrics",qualityOk,"Expected score 99/100, 1 missing cell retained (not guessed), 0 duplicate rows after cleaning. Actual: score "+qScore+", missing "+qMissing+", duplicates "+qDup+".");
+  app.getElementById("addCurrentModelData").click();
+  setFile("modelFiles","e2e-customers.csv",customersCsv);
+  await until(function(){return frame.contentWindow.dataflowModelWorkspace.getSources().length===2},"two model sources");
+  var sources=frame.contentWindow.dataflowModelWorkspace.getSources();
+  check("No-download stage handoff",sources.length===2&&sources[0].rows.length===5&&sources[1].rows.length===4,"Prepared sales and customer tables were passed directly into the modelling workspace in memory. Sources: "+sources.map(function(x){return x.name+" ("+x.rows.length+" rows)"}).join("; ")+".");
+  app.getElementById("autoModelBtn").click();await wait(300);
+  var modelText=app.getElementById("multiModelOutput").textContent;
+  var modelOk=modelText.includes("CustomerID")&&modelText.toLowerCase().includes("many-to-one")&&modelText.includes("Relationships");
+  check("Data modelling & relationship validation",modelOk,"Expected a CustomerID relationship with many-to-one cardinality (orders → customers). Actual model output: "+modelText.replace(/\s+/g," ").slice(0,420));
+  var useButton=app.querySelector("#modelSources button");if(!useButton)throw Error("Model workspace did not offer a dataset handoff to aggregation.");useButton.click();await wait(150);
+  var op=app.getElementById("manualAggOperation"),metric=app.getElementById("manualAggMetric"),group=app.getElementById("manualAggGroup");
+  app.getElementById("manualAggPreset").value="manual";app.getElementById("manualAggPreset").dispatchEvent(new frame.contentWindow.Event("change",{bubbles:true}));
+  op.value="group_sum";op.dispatchEvent(new frame.contentWindow.Event("change",{bubbles:true}));metric.value="Amount";group.value="Region";
+  app.getElementById("manualAggRun").click();await wait(120);
+  var cells=Array.from(app.querySelectorAll("#aggregationResults tbody tr")).map(function(tr){return Array.from(tr.querySelectorAll("td")).map(function(td){return td.textContent.trim()})});
+  var totals={};cells.forEach(function(c){if(c.length>=2)totals[c[0]]=parseNum(c[1])});
+  var aggOk=Math.abs((totals.North||0)-320.5)<0.001&&Math.abs((totals.South||0)-80)<0.001&&Math.abs((totals.West||0)-50)<0.001;
+  check("Aggregation calculation accuracy",aggOk,"Expected North 320.50, South 80.00, West 50.00. Actual: "+JSON.stringify(totals)+".");
+  var totalRows=rows.length,expectedTotal=450.5,actualTotal=amounts.reduce(function(sum,r){return sum+Number(r.Amount)},0);
+  check("Independent reconciliation",Math.abs(actualTotal-expectedTotal)<0.001&&Math.abs(Object.keys(totals).reduce(function(sum,k){return sum+totals[k]},0)-expectedTotal)<0.001,"Expected total sales 450.50. Independently summed source: "+actualTotal.toFixed(2)+"; sum of grouped aggregation: "+Object.keys(totals).reduce(function(sum,k){return sum+totals[k]},0).toFixed(2)+".");
+  check("Original data remains reviewable",sources[0].rows.length===5&&frame.contentWindow.dataflowSqlBridge.getSources().some(function(x){return x.name==="e2e-sales.csv"}),"The test keeps the prepared source available in the modelling workspace and does not trigger any download.");
+  $("details").textContent="Fixture: 6 sales records + one exact duplicate + one whitespace-only row; 4 customer dimension records.\nExpected after cleaning: 5 sales rows, 1 missing Amount, 0 duplicates.\nExpected quality: 99/100 (97% completeness, 100% uniqueness, 100% typed validity).\nExpected relationship: Orders.CustomerID → Customers.CustomerID (many-to-one).\nExpected aggregation: North 320.50 | South 80.00 | West 50.00 | Total 450.50.\n\nActual aggregation rows:\n"+JSON.stringify(cells,null,2)+"\n\nThe test uses DataFlow's live in-page functions and DOM. No intermediate export or download is used.";
+ }catch(error){record("Workflow execution",false,error.message||String(error));$("details").textContent+="\nERROR: "+(error.stack||error.message||String(error))}
+ finally{$("runTests").disabled=false;render()}
+}
+async function checkAI(){var badge=$("aiStatus"),detail=$("aiDetail");badge.textContent="CHECKING…";badge.className="status warn";detail.textContent="Contacting the DataFlow AI status endpoint…";try{var response=await fetch("https://dhruv-gupta-portfolio-tr4t.netlify.app/api/data-assistant/status",{method:"GET",credentials:"omit"});if(!response.ok)throw Error("AI status endpoint returned HTTP "+response.status);var data=await response.json();if(data.configured){badge.textContent="AI KEY CONFIGURED";badge.className="status pass";detail.textContent="Worker is reachable and reports model "+data.model+". This confirms configuration, not the quality of an AI-generated answer."}else{badge.textContent="WORKER ONLINE · KEY MISSING";badge.className="status warn";detail.textContent="The Worker responds, but OPENAI_API_KEY is not configured. AI prompts cannot complete until the secret is configured."}}catch(error){badge.textContent="CONNECTION FAILED";badge.className="status fail";detail.textContent=error.message||"Could not reach the AI Worker."}}
+$("runTests").addEventListener("click",run);$("checkAI").addEventListener("click",checkAI);
+frame.addEventListener("load",function(){if(!app)$("progressText").textContent="DataFlow app loaded · ready to run"});
+})();
+</script>
+</body></html>
