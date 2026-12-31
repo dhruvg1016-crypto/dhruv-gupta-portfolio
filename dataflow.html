@@ -666,7 +666,7 @@ async function runAutomatedCleaningAI(mode){
    return payload.plan;
   }
   var basicPrompt="Create a BASIC automated data-cleaning plan. Focus only on low-risk, clearly evidenced fixes: trim surrounding whitespace, normalize recognized missing markers, convert clearly numeric non-identifier columns, normalize consistent boolean tokens, and remove fully empty rows. Do not remove duplicates, fill missing values, change dates, change categories or alter outliers. Explain what is safe and what needs a user decision.";
-  var advancedPrompt="Create an ADVANCED automated data-quality assessment. Evaluate completeness, validity, consistency, uniqueness, type consistency, category consistency, date-format consistency and possible outliers using only the supplied aggregate profile. Propose supported low-risk cleaning operations only when evidence is strong. Do not impute missing values, remove non-empty rows, delete duplicates, rewrite category labels, standardize ambiguous dates or change outliers automatically. Ask concise questions when business context or a missing-value treatment is needed.";
+  var advancedPrompt="Create an ADVANCED automated data-quality assessment. Evaluate completeness, validity, consistency, uniqueness, type consistency, category consistency, date-format consistency and possible outliers using only the supplied aggregate profile. Propose supported low-risk cleaning operations only when evidence is strong. Do not impute missing values unless the user explicitly asks you to handle them or says to choose a suitable treatment. When explicitly authorized, propose median only for numeric non-identifier fields and mode only for low-cardinality categorical fields; never impute IDs, keys, names, emails, addresses or other high-cardinality identifiers. If the profile is insufficient to choose safely, ask a concise question. Do not remove non-empty rows, delete duplicates, rewrite category labels, standardize ambiguous dates or change outliers automatically. Ask concise questions when business context or a missing-value treatment is needed.";
   var cleaningPlan=await ask("cleaning",(mode==="basic"?basicPrompt:advancedPrompt)+(extra?" User's additional instruction: "+extra:"")+" Dataset contains "+state.rows.length+" rows and "+state.headers.length+" columns. Give beginner-friendly explanations and explain the reason and risk for every recommendation.");
   var combined=cleaningPlan;
   if(mode==="advanced"){
@@ -1007,8 +1007,19 @@ function previewAssistantChanges(){
      }
      if(op==="normalize_boolean"&&values.some(function(v){return !(typeof v==="boolean"||/^(true|false|yes|no|y|n)$/i.test(String(v).trim()))}))throw Error("I stopped boolean conversion for "+h+" because not every populated value is a recognized yes/no value.");
      if(op==="round_numeric"&&values.some(function(v){return numericValue(v)===null}))throw Error("I stopped rounding "+h+" because it contains non-numeric values.");
-     rows.forEach(function(row,ri){var old=row[h],next=old;if(old===null||old===undefined)return;
-      if(op==="trim_whitespace"&&typeof old==="string")next=old.trim();
+     var fillValue;
+     if(op==="fill_missing_median"){
+      if(inferProfileType(values)!=="Numeric"||/(^|[^a-z])(id|code|zip|postal|phone|mobile|account|sku|ssn|key|email|name|address)([^a-z]|$)/i.test(h))throw Error("Median filling is not suitable for the identifier or non-numeric column "+h+".");
+      var sorted=values.map(numericValue).filter(function(v){return v!==null}).sort(function(a,b){return a-b});if(!sorted.length)throw Error("No numeric values are available to calculate a median for "+h+".");fillValue=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+     }
+     if(op==="fill_missing_mode"){
+      if(inferProfileType(values)!=="Text"||/(^|[^a-z])(id|code|zip|postal|phone|mobile|account|sku|ssn|key|email|name|address)([^a-z]|$)/i.test(h))throw Error("Mode filling is not suitable for the identifier or non-categorical column "+h+".");
+      var frequencies=new Map();values.forEach(function(v){var k=String(v);frequencies.set(k,(frequencies.get(k)||0)+1)});if(frequencies.size>30||frequencies.size>Math.max(2,values.length*.25))throw Error("The values in "+h+" are too varied for a safe mode fill.");fillValue=Array.from(frequencies.entries()).sort(function(a,b){return b[1]-a[1]})[0]?.[0];if(fillValue===undefined)throw Error("No common category is available for "+h+".");
+     }
+     rows.forEach(function(row,ri){var old=row[h],next=old;if((old===null||old===undefined)&&!op.startsWith("fill_missing_"))return;
+      if(op==="fill_missing_median"&&isMissing(old))next=fillValue;
+      else if(op==="fill_missing_mode"&&isMissing(old))next=fillValue;
+      else if(op==="trim_whitespace"&&typeof old==="string")next=old.trim();
       else if(op==="normalize_missing_markers"&&typeof old==="string"&&["null","(null)","n/a","#n/a"].includes(old.trim().toLowerCase()))next="";
       else if(op==="convert_numeric"&&!isMissing(old))next=numericValue(old);
       else if(op==="normalize_boolean"&&!isMissing(old)){if(typeof old==="boolean")next=old;else{var token=String(old).trim().toLowerCase();next=["true","yes","y"].includes(token)}}
