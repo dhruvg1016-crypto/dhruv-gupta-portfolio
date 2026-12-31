@@ -1047,7 +1047,8 @@ test("five- and ten-table models detect expected dimension-to-fact relationships
     const profiles = context.modelSources.map(context.profileMultiSource);
     const links = context.findModelRelationships(profiles);
     assert.equal(links.length, count - 1, count + " tables should create one customer dimension link per fact table");
-    assert.ok(links.every(link => link.cardinality === "one-to-many" && link.leftSource === "Customers.csv"));
+    assert.ok(links.every(link => link.cardinality === "one-to-many" && link.leftSource === "Customers.csv" && link.leftColumn === "CustomerID" && link.rightColumn === "CustomerID"));
+    assert.ok(!links.some(link => link.leftColumn === "Amount" || link.rightColumn === "Amount"), "numeric measures must not become relationship keys");
   }
 });
 
@@ -1073,4 +1074,18 @@ test("average, count and monthly aggregation reconcile independently", () => {
   const months = Object.fromEntries(monthly.rows.map(row => [row.Month, row["Total Amount"]]));
   assert.equal(months["2026-01"], 320);
   assert.equal(months["2026-02"], 80);
+});
+
+
+test("relationship detection ignores numeric measures even when their values overlap exactly", () => {
+  const modelStart = html.indexOf("function profileMultiSource");
+  const modelEnd = html.indexOf("function analyseMultipleDatasets", modelStart);
+  vm.runInContext(html.slice(modelStart, modelEnd), context);
+  context.modelSources = [
+    { name: "SalesA.csv", headers: ["Amount"], rows: [{ Amount: 10 }, { Amount: 20 }, { Amount: 30 }] },
+    { name: "SalesB.csv", headers: ["Amount"], rows: [{ Amount: 10 }, { Amount: 20 }, { Amount: 30 }] }
+  ];
+  context.modelCommonColumns = [];
+  const profiles = context.modelSources.map(context.profileMultiSource);
+  assert.equal(context.findModelRelationships(profiles).length, 0);
 });
