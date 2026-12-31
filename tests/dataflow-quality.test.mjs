@@ -688,11 +688,11 @@ test("AI connection check and Worker status endpoint expose configuration withou
 test("modelling upload accepts a multi-file selection with more than two datasets total", () => {
   const input = html.match(/<input id="modelFiles"[^>]*>/);
   assert.ok(input, "modelling file input must exist");
-  assert.match(input[0], /multiple(?:\\s|>)/, "modelling file input must allow selecting multiple files");
-  assert.match(html, /function addModelFiles\\(files\\)/);
-  assert.match(html, /Array\\.from\\(files\\|\\|\\[\\]\\)/);
-  assert.match(html, /Promise\\.all\\(list\\.map\\(function\\(file\\)/);
-  assert.match(html, /parsedFiles\\.forEach\\(function\\(source\\)\\{if\\(addModelSource\\(source\\)\\)added\\+\\+\\}/);
+  assert.ok(input[0].includes("multiple"), "modelling file input must allow selecting multiple files");
+  assert.ok(html.includes("function addModelFiles(files)"));
+  assert.ok(html.includes("Array.from(files||[])"));
+  assert.ok(html.includes("Promise.all(list.map(function(file)"));
+  assert.ok(html.includes("parsedFiles.forEach(function(source){if(addModelSource(source))added++"));
 });
 
 test("intelligent modelling detects relationships across three datasets, not just two", () => {
