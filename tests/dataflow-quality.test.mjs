@@ -1261,16 +1261,30 @@ test("aggregation results can be downloaded as JSON, CSV and Excel", () => {
   assert.ok(html.includes("Download aggregation results (Excel)"));
 });
 
-test("cleaning workspace separates manual controls from AI-assisted automated modes", () => {
-  assert.match(html, /Manual cleaning & transformation/);
-  assert.match(html, /Open Manual Cleaning/);
-  assert.match(html, /Basic automated cleaning/);
-  assert.match(html, /Advanced automated cleaning/);
-  assert.match(html, /id="advancedAiRun"/);
-  assert.match(html, /id="basicAiRun"/);
+test("cleaning workspace is one AI-assisted basic/advanced cleaning and transformation flow", () => {
+  const workspace = html.slice(html.indexOf('<section class="view" id="cleaning">'), html.indexOf('<section class="view" id="basic">'));
+  assert.match(workspace, /id="cleanModeBasic"/);
+  assert.match(workspace, /id="cleanModeAdvanced"/);
+  assert.match(workspace, /id="cleaningUploadBtn"/);
+  assert.match(workspace, /id="unifiedCleaningGrid"/);
+  assert.match(workspace, /id="cleaningAiRun"/);
+  assert.match(workspace, /id="cleaningMissingControls"/);
+  assert.match(workspace, /data-export="csv"/);
+  assert.match(workspace, /data-export="xlsx"/);
+  assert.match(workspace, /data-export="json"/);
+  assert.doesNotMatch(workspace, /Manual cleaning & transformation|Open Manual Cleaning|Manual Transformations/);
   assert.match(html, /async function runAutomatedCleaningAI/);
-  assert.match(html, /Preview changes on my data/);
-  assert.match(html, /column names, inferred types and aggregate quality statistics—not your dataset rows or cell values/);
+  assert.match(html, /AI receives column names, inferred types and aggregate quality statistics—not your dataset rows or cell values/);
+});
+test("Power Query-style cleaning grid supports reversible cell edits", () => {
+  assert.match(html, /td\.contentEditable="true"/);
+  assert.match(html, /commit\("Edit cell · "\+column/);
+});
+test("missing-value manual choices support leave blank, median, mode and custom replacement", () => {
+  assert.match(html, /fill_missing_value/);
+  assert.match(html, /fill_missing_median/);
+  assert.match(html, /fill_missing_mode/);
+  assert.match(html, /Leave blank \(recommended default\)/);
 });
 test("automated AI cleaning uses profile metadata and retains review-first safeguards", () => {
   assert.match(html, /assistantQualityProfile\(\)/);
