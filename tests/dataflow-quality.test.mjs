@@ -1113,6 +1113,7 @@ test("relationship coverage measures every child key against its unique parent",
 
 
 test("E2E lab verifies exact expected relationships and unchanged source rows", () => {
+  const lab = fs.readFileSync(new URL("../dataflow-e2e-test.html", import.meta.url), "utf8");
   assert.match(lab, /originalSalesSnapshot=JSON\.stringify\(sources\[0\]\.rows\)/);
   assert.match(lab, /e2e-sales\.csv\.CustomerID ↔ e2e-customers\.csv\.CustomerID/);
   assert.match(lab, /e2e-sales\.csv\.Region ↔ e2e-regions\.csv\.Region/);
