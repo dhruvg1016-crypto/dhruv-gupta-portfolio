@@ -1291,6 +1291,10 @@ test("cleaning and transformation opens three focused method workspaces", () => 
   assert.match(automated, /id="cleaningUploadBtn"/);
   assert.match(automated, /id="cleaningAiRun"/);
   assert.match(automated, /id="unifiedCleaningGrid"/);
+  assert.match(automated, /id="cleaningBeforeAfter"/);
+  assert.match(automated, /id="cleaningBeforeTable"/);
+  assert.match(automated, /id="cleaningAfterTable"/);
+  assert.match(html, /function renderCleaningBeforeAfter\(\)/);
   assert.match(automated, /data-export="csv"/);
   assert.match(automated, /data-export="xlsx"/);
   assert.match(automated, /data-export="json"/);
