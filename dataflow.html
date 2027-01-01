@@ -158,7 +158,12 @@ body.cleaning-modal-open{overflow:hidden}
 <section style="margin-top:16px"><h3>5. Date & time analysis</h3><div class="tablewrap" id="edaDateStats"></div></section>
 <section style="margin-top:16px"><h3>6. Data quality findings & analyst notes</h3><div id="edaInsights" class="action-list"></div></section>
 <section style="margin-top:16px"><h3>7. Column-by-column analyst report</h3><p class="tiny muted">Open each column to understand what it represents, what its values tell you, quality risks, and suggested cleaning or transformation. Suggestions are based on observed data, not assumptions about business meaning.</p><div id="edaColumnReports" class="action-list"></div></section>
-<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">7. First 10 rows · sample preview</summary><div class="tablewrap" id="edaPreview" style="margin-top:8px"></div></details>
+<section style="margin-top:16px"><h3>8. Data understanding & structure</h3><p class="tiny muted">A first-pass view of what one row may represent, possible key fields, and the difference between measures and dimensions. Confirm the true grain with the data owner.</p><div id="edaUnderstanding" class="action-list"></div></section>
+<section style="margin-top:16px"><h3>9. Distribution & outlier analysis</h3><p class="tiny muted">Numeric ranges are grouped into bins; IQR flags are review candidates, not proof of errors. Category charts show the most common values.</p><div id="edaDistribution" class="grid2"></div></section>
+<section style="margin-top:16px"><h3>10. Relationships & correlation</h3><p class="tiny muted">Pearson correlation is calculated pairwise for numeric columns. Strong correlation does not prove causation. Results are limited to the first 12 detected measures.</p><div id="edaRelationships" class="tablewrap"></div></section>
+<section style="margin-top:16px"><h3>11. Time-based trends</h3><p class="tiny muted">When a date column is detected, records are counted by month. This is a record-count trend, not a business measure trend.</p><div id="edaTimeTrends" class="action-list"></div></section>
+<section style="margin-top:16px"><h3>12. Analyst findings & next steps</h3><div id="edaRecommendations" class="action-list"></div></section>
+<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">13. First 10 rows · sample preview</summary><div class="tablewrap" id="edaPreview" style="margin-top:8px"></div></details>
 <div class="toolbar" style="margin-top:14px"><button class="btn" data-export="csv">Download current data · CSV</button><button class="btn" data-export="xlsx">Excel</button><button class="btn" data-export="json">JSON</button><button class="btn primary" id="edaContinueBtn">Continue to Cleaning & Transformation →</button><button class="btn" id="edaModelBtn">Send to Data Modelling →</button></div></article>
   <article class="panel" style="margin-bottom:13px">
    <div class="panel-title"><div><h2>Save your project</h2><p class="tiny muted" style="margin:4px 0 0">Keep the original upload, current cleaned data and activity history together.</p></div><span class="pill">On your device</span></div>
@@ -690,6 +695,52 @@ var notes=[];if(missing)notes.push(missing+" missing cells ("+(total?(missing/to
   body.appendChild(reportLine("Analyst interpretation","This is a statistical and name-based interpretation. Confirm the exact business meaning, unit, grain and allowed values with the data owner before making changes."));
   card.appendChild(body);reportHost.appendChild(card);
  });
+
+ // Dataset structure and likely grain: a cautious heuristic, never a business assertion.
+ var understanding=$("edaUnderstanding");understanding.innerHTML="";
+ function insightCard(title,detail){var d=document.createElement("div");d.className="action";var wrap=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small");b.textContent=title;small.textContent=detail;wrap.appendChild(b);wrap.appendChild(small);d.appendChild(wrap);return d}
+ var grainHint="The true row grain cannot be proven from column names alone. Inspect repeated identifiers and confirm whether one row is a customer, order, order line, event, snapshot or another unit.";
+ var keyCandidates=profiles.filter(function(p){return p.count===rows.length&&p.uniquePct===100&&p.count>0}).map(function(p){return p.name});
+ understanding.appendChild(insightCard("Likely row grain",grainHint));
+ understanding.appendChild(insightCard("Possible unique-key columns",keyCandidates.length?keyCandidates.join(", ")+". Each is unique in this file, but uniqueness alone does not establish a primary key.":"No column is individually unique across all populated rows. A composite key may exist; confirm with the data owner."));
+ understanding.appendChild(insightCard("Measures and dimensions",measures.length+" numeric measure candidate(s) and "+dims.length+" descriptive dimension candidate(s). Numeric IDs and codes can be misclassified; review the suggested roles."));
+ understanding.appendChild(insightCard("Dataset structure check",rows.length+" rows × "+headers.length+" columns. Exact duplicate rows: "+duplicates+". Check whether repeated entities are valid events or duplicate records."));
+ // Build a readable numeric distribution using equal-width bins and IQR review counts.
+ var dist=$("edaDistribution");dist.innerHTML="";
+ function makePanel(title,desc){var box=document.createElement("div");box.className="panel";var h=document.createElement("b");h.textContent=title;var p=document.createElement("p");p.className="tiny muted";p.textContent=desc;box.appendChild(h);box.appendChild(p);return box}
+ var numericPanel=makePanel("Numeric distributions","Up to 8 equal-width ranges per numeric measure.");measures.slice(0,8).forEach(function(p){
+  var vals=rows.map(function(r){return numericValue(r[p.name])}).filter(function(x){return x!==null});if(!vals.length)return;
+  var sorted=vals.slice().sort(function(a,b){return a-b}),q1=sorted[Math.floor((sorted.length-1)*.25)],q3=sorted[Math.floor((sorted.length-1)*.75)],iqr=q3-q1,lo=q1-1.5*iqr,hi=q3+1.5*iqr,out=iqr>0?vals.filter(function(x){return x<lo||x>hi}).length:0;
+  var bins=Array(8).fill(0),min=sorted[0],max=sorted[sorted.length-1];vals.forEach(function(x){var ix=max===min?0:Math.min(7,Math.floor((x-min)/(max-min)*8));bins[ix]++});
+  var section=document.createElement("div");section.style.marginTop="10px";var label=document.createElement("div");label.className="tiny";label.textContent=p.name+" · "+vals.length+" values";section.appendChild(label);
+  var maxBin=Math.max.apply(null,bins)||1;bins.forEach(function(n,i){var row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:48px 1fr 34px;gap:6px;align-items:center;margin:4px 0";var range=document.createElement("small");range.style.color="var(--muted)";range.textContent="Bin "+(i+1);var track=document.createElement("div");track.className="track";var fill=document.createElement("div");fill.className="fill";fill.style.width=(n/maxBin*100)+"%";track.appendChild(fill);var count=document.createElement("small");count.textContent=String(n);row.appendChild(range);row.appendChild(track);row.appendChild(count);section.appendChild(row)});
+  var note=document.createElement("small");note.className="muted";note.textContent="IQR review candidates: "+out+" (below "+lo.toFixed(2)+" or above "+hi.toFixed(2)+").";section.appendChild(note);numericPanel.appendChild(section);
+ });
+ if(!measures.length)numericPanel.appendChild(document.createTextNode("No numeric measures detected."));
+ var categoryPanel=makePanel("Category frequency","Top 5 values for up to 8 categorical dimensions.");dims.filter(function(p){return p.type==="Text"||p.type==="Boolean"||p.type==="Mixed"}).slice(0,8).forEach(function(p){
+  var counts={};rows.forEach(function(r){var v=r[p.name];if(!isMissing(v)){var k=String(v).trim()||"(blank)";counts[k]=(counts[k]||0)+1}});
+  var top=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a]}).slice(0,5);var section=document.createElement("div");section.style.marginTop="10px";var label=document.createElement("div");label.className="tiny";label.textContent=p.name;section.appendChild(label);var maxCount=top.length?counts[top[0]]:1;
+  top.forEach(function(k){var row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) 1fr 30px;gap:6px;align-items:center;margin:4px 0";var name=document.createElement("small");name.textContent=k.length>24?k.slice(0,21)+"…":k;name.title=k;var track=document.createElement("div");track.className="track";var fill=document.createElement("div");fill.className="fill";fill.style.width=(counts[k]/maxCount*100)+"%";track.appendChild(fill);var count=document.createElement("small");count.textContent=String(counts[k]);row.appendChild(name);row.appendChild(track);row.appendChild(count);section.appendChild(row)});categoryPanel.appendChild(section);
+ });
+ if(!categoryPanel.querySelector("div[style*='grid-template-columns']"))categoryPanel.appendChild(document.createTextNode("No categorical dimensions detected."));
+ dist.appendChild(numericPanel);dist.appendChild(categoryPanel);
+ // Pairwise Pearson correlation, using complete pairs only.
+ var rel=$("edaRelationships");rel.innerHTML="";var corrRows=[],corrCols=measures.slice(0,12);
+ function pearson(a,b){var n=a.length;if(n<3)return null;var ma=a.reduce(function(x,y){return x+y},0)/n,mb=b.reduce(function(x,y){return x+y},0)/n,num=0,da=0,db=0;for(var z=0;z<n;z++){var x=a[z]-ma,y=b[z]-mb;num+=x*y;da+=x*x;db+=y*y}return da&&db?num/Math.sqrt(da*db):null}
+ for(var ci=0;ci<corrCols.length;ci++)for(var cj=ci+1;cj<corrCols.length;cj++){var aa=[],bb=[];rows.forEach(function(r){var x=numericValue(r[corrCols[ci].name]),y=numericValue(r[corrCols[cj].name]);if(x!==null&&y!==null){aa.push(x);bb.push(y)}});var cv=pearson(aa,bb);if(cv!==null)corrRows.push([corrCols[ci].name,corrCols[cj].name,cv.toFixed(3),aa.length,Math.abs(cv)>=.7?"Strong linear association":Math.abs(cv)>=.4?"Moderate linear association":"Weak linear association"])}
+ putTable("edaRelationships",["Column A","Column B","Pearson r","Complete pairs","Interpretation"],corrRows.sort(function(a,b){return Math.abs(Number(b[2]))-Math.abs(Number(a[2]))}).slice(0,30),"At least two numeric columns with 3 or more complete pairs are required. Constant columns and insufficient pairs are skipped.");
+ // Monthly record counts for each detected date field.
+ var trends=$("edaTimeTrends");trends.innerHTML="";dates.slice(0,4).forEach(function(p){var counts={};rows.forEach(function(r){var d=new Date(r[p.name]);if(!isMissing(r[p.name])&&!isNaN(d.getTime())){var k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");counts[k]=(counts[k]||0)+1}});var keys=Object.keys(counts).sort();trends.appendChild(insightCard(p.name,keys.length?keys.map(function(k){return k+": "+counts[k]}).join(" · "):"No valid monthly dates found."))});
+ if(!dates.length)trends.textContent="No date columns detected. Time trend analysis is not applicable to this dataset.";
+ // Prioritised, actionable analyst checklist.
+ var rec=$("edaRecommendations");rec.innerHTML="";var recommendations=[];
+ if(missing)recommendations.push(["Review missingness","Investigate "+missing+" missing cells ("+(total?missing/total*100:0).toFixed(1)+"% of all cells). Check whether missingness is concentrated in particular fields or records."]);
+ if(duplicates)recommendations.push(["Investigate exact duplicates",duplicates+" exact duplicate rows found. Confirm the intended row grain before removing any records."]);
+ profiles.filter(function(p){return p.missingPct>=20}).forEach(function(p){recommendations.push(["High missingness: "+p.name,p.missingPct.toFixed(1)+"% missing. Check source process and whether missing values have a meaningful reason."])});
+ profiles.filter(function(p){return p.type==="Mixed"}).forEach(function(p){recommendations.push(["Mixed formats: "+p.name,"Review inconsistent values and decide on a canonical type before conversion."])});
+ if(!recommendations.length)recommendations.push(["No major structural warning detected","Basic checks did not find missing cells, exact duplicate rows or mixed-type fields. This does not prove accuracy, validity or business suitability."]);
+ recommendations.push(["Before cleaning","Preserve the original dataset, preview each proposed change, record affected row counts and re-run EDA after cleaning."]);
+ recommendations.forEach(function(x){rec.appendChild(insightCard(x[0],x[1]))});
  var preview=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(function(h){var th=document.createElement("th");th.textContent=h;tr.appendChild(th)});head.appendChild(tr);preview.appendChild(head);var body=document.createElement("tbody");rows.slice(0,10).forEach(function(r){var tr=document.createElement("tr");headers.forEach(function(h){var td=document.createElement("td");td.textContent=isMissing(r[h])?"(blank)":String(r[h]);tr.appendChild(td)});body.appendChild(tr)});preview.appendChild(body);$("edaPreview").innerHTML="";$("edaPreview").appendChild(preview);
 }
 $("edaModelBtn").addEventListener("click",function(){if(!requireData())return;addCurrentDatasetToModel();go("model")});
