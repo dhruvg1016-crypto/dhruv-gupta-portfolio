@@ -72,6 +72,44 @@ body{background:radial-gradient(ellipse at 12% 8%,#5de4dc1b,transparent 31%),rad
 body.cleaning-modal-open{overflow:hidden}
 @media(max-width:700px){.view.workspace-modal{inset:1vh 1vw!important;width:98vw;height:98vh;padding:14px;border-radius:16px}.cleaning-method-grid{grid-template-columns:1fr}.cleaning-method-card{min-height:155px}.workspace-heading{align-items:flex-start}.workspace-heading .btn{flex-shrink:0}}
 #automatedWorkspace .automation-level-panel{display:none!important}
+
+/* Data Import: clearer, full-width workspace */
+#data{max-width:none;width:100%}
+#data>.welcome:first-child{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(20px,3vw,34px);margin:0 0 18px;border:1px solid #5de4dc2b;border-radius:20px;background:radial-gradient(circle at 88% 15%,#5de4dc20,transparent 32%),linear-gradient(125deg,#17243b 0%,#111a2d 65%,#171d39 100%)}
+#data>.welcome:first-child:after{content:"01";position:absolute;right:24px;bottom:-38px;font-size:150px;line-height:1;font-weight:900;color:#ffffff08;pointer-events:none}
+#data>.welcome:first-child>div{position:relative;z-index:1}
+#data>.welcome:first-child .heading{font-size:clamp(27px,3.2vw,40px);margin:5px 0 8px}
+#data>.welcome:first-child .sub{max-width:680px;margin:0;color:#b5c3d8}
+#data #uploadPanel{padding:clamp(12px,2vw,22px);margin-bottom:18px;border-radius:18px;background:linear-gradient(145deg,#142139,#10192b);border-color:#ffffff1b}
+#data .uploadzone{position:relative;display:flex;min-height:245px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:30px 18px;border:1.5px dashed #5de4dc75;border-radius:15px;background:radial-gradient(ellipse at center top,#5de4dc12,transparent 62%),#0b1425;transition:border-color .2s,background .2s,transform .2s}
+#data .uploadzone:hover,#data .uploadzone.drag{border-color:var(--cyan);background:radial-gradient(ellipse at center top,#5de4dc20,transparent 65%),#101d31}
+#data .uploadicon{display:grid;place-items:center;width:58px;height:58px;margin-bottom:2px;border:1px solid #5de4dc45;border-radius:17px;background:#5de4dc12;color:var(--cyan);font-size:29px;box-shadow:0 8px 28px #0003}
+#data .uploadzone h3{margin:0;font-size:20px;letter-spacing:-.3px}
+#data .uploadzone p{max-width:560px;margin:0 0 5px;color:var(--muted);font-size:12px;line-height:1.65}
+#data .uploadzone .btn{min-width:155px;min-height:44px;box-shadow:0 8px 22px #5de4dc18}
+#data>.welcome:nth-of-type(2){margin:24px 0 12px;padding:0 2px}
+#data>.welcome:nth-of-type(2) .heading{font-size:22px!important;margin:2px 0 3px}
+#data>.welcome:nth-of-type(2) .sub{font-size:12px;margin:0}
+#data #sqlWorkspacePanel{padding:clamp(14px,2vw,22px);border-radius:17px;background:linear-gradient(145deg,#121e33,#101827)}
+#data #sqlWorkspacePanel>.panel-title{align-items:flex-start}
+#data #sqlWorkspacePanel .toolbar{gap:9px}
+#data #sqlWorkspacePanel .toolbar>.formrow{gap:8px;flex-wrap:wrap}
+#data #sqlWorkspacePanel .field{border-radius:10px}
+#data #sqlOutput{min-height:90px}
+#data>.panel:last-of-type{padding:clamp(13px,2vw,20px);border-radius:17px}
+#data .panel-title h2{letter-spacing:-.25px}
+#data .tabs{gap:6px}
+#data .tab{border-radius:9px}
+@media(max-width:700px){
+ #data>.welcome:first-child{padding:20px 17px;gap:15px}
+ #data>.welcome:first-child:after{right:8px;font-size:105px}
+ #data .uploadzone{min-height:220px;padding:24px 12px}
+ #data .uploadzone h3{font-size:18px}
+ #data #sqlWorkspacePanel .toolbar>.formrow{width:100%}
+ #data #sqlWorkspacePanel .toolbar>.formrow .btn{flex:1 1 auto}
+ #data #sqlWorkspacePanel .toolbar>.btn,#data #sqlWorkspacePanel .toolbar>label.btn{flex:1 1 100%;text-align:center;justify-content:center}
+}
+
 </style>
 </head>
 <body>
